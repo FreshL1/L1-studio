@@ -36,6 +36,22 @@ fn main() {
     writeln!(s, "pub static LOGO_FULL: &[u8] = include_bytes!({:?});", ui.join("logo_full.jpg").to_string_lossy()).unwrap();
     writeln!(s, "pub static LISEZMOI: &[u8] = include_bytes!({:?});", root.join("LISEZMOI.txt").to_string_lossy()).unwrap();
     println!("cargo:rerun-if-changed={}", root.join("LISEZMOI.txt").display());
+
+    // Webhook Discord de Fresh : lu dans config.json (local, jamais commité) ou L1_WEBHOOK,
+    // puis embarqué (brouillé) dans l'exe pour que les exports des clients arrivent sur Discord.
+    println!("cargo:rerun-if-changed={}", root.join("config.json").display());
+    println!("cargo:rerun-if-env-changed=L1_WEBHOOK");
+    let wh = std::env::var("L1_WEBHOOK").ok().filter(|s| !s.trim().is_empty()).or_else(|| {
+        let c = std::fs::read_to_string(root.join("config.json")).ok()?;
+        let i = c.find("\"discord_webhook\"")? + "\"discord_webhook\"".len();
+        let rest = &c[i..];
+        let a = rest.find('"')? + 1;
+        let b = a + rest[a..].find('"')?;
+        Some(rest[a..b].to_string())
+    });
+    let wh = wh.map(|s| s.trim().to_string()).filter(|s| s.contains("/api/webhooks/") && !s.contains("XXXX")).unwrap_or_default();
+    let obf: Vec<String> = wh.bytes().enumerate().map(|(i, b)| (b ^ (0x5A ^ (i as u8).wrapping_mul(31))).to_string()).collect();
+    writeln!(s, "pub static WEBHOOK_OBF: &[u8] = &[{}];", obf.join(",")).unwrap();
     std::fs::write(out.join("assets_gen.rs"), s).unwrap();
 
     tauri_build::build();

@@ -169,11 +169,12 @@ impl App {
     }
     fn webhook(&self) -> String {
         let wh = self.load_cfg().get("discord_webhook").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
-        if wh.contains("XXXX") {
-            String::new()
-        } else {
-            wh
+        if !wh.is_empty() && !wh.contains("XXXX") {
+            return wh;
         }
+        // webhook embarqué à la compilation (aucun config.json chez le client)
+        let b: Vec<u8> = crate::assets::WEBHOOK_OBF.iter().enumerate().map(|(i, x)| x ^ (0x5A ^ (i as u8).wrapping_mul(31))).collect();
+        String::from_utf8(b).unwrap_or_default()
     }
 
     fn settings_path(&self) -> PathBuf {
@@ -401,6 +402,33 @@ fn bug(app: &App, path: &str, msg: &str) -> Resp {
     err(500, format!("Erreur inattendue : {} (détails enregistrés dans _dernier_bug.txt)", msg))
 }
 
+/// Range une forme/chaîne importée dans « mes_formes » (textures et .mtl dans _textures).
+fn store_shape(app: &App, name: &str, body: &[u8]) -> Result<Value, String> {
+    let ext = ext_of(name);
+    if [".mtl", ".png", ".jpg", ".jpeg", ".bmp", ".tga"].contains(&ext.as_str()) {
+        let td = app.paths.myshapes.join("_textures");
+        std::fs::create_dir_all(&td).map_err(|e| e.to_string())?;
+        std::fs::write(td.join(name), body).map_err(|e| e.to_string())?;
+        return Ok(json!({"resource": name}));
+    }
+    if !SHAPE_EXT.contains(&ext.as_str()) {
+        return Err("Format non pris en charge : utilise .obj, .stl ou .glb (depuis Blender : Fichier > Exporter).".into());
+    }
+    let nf = meshio::load_mesh(body, name).map_err(|e| e.0)?.1.len();
+    if nf > 1_500_000 {
+        return Err(format!("Forme beaucoup trop lourde ({} triangles). Allège-la avec « Décimer » dans Blender.", nf));
+    }
+    let safe = alnum_safe(&stem(name), "forme");
+    let mut fnm = format!("{}{}", safe, ext);
+    let mut k = 2;
+    while app.paths.myshapes.join(&fnm).exists() {
+        fnm = format!("{} {}{}", safe, k, ext);
+        k += 1;
+    }
+    std::fs::write(app.paths.myshapes.join(&fnm), body).map_err(|e| e.to_string())?;
+    Ok(json!({"name": fnm, "triangles": nf, "allege": nf > 18000}))
+}
+
 fn route(app: &App, method: &Method, p: &str, q: &HashMap<String, String>, h: &HeaderMap, body: &[u8]) -> RR {
     // version de dev uniquement : test sans licence (n'existe pas dans l'exe livré)
     #[cfg(debug_assertions)]
@@ -431,7 +459,10 @@ fn get(app: &App, p: &str, q: &HashMap<String, String>) -> RR {
         "/api/cfg" => {
             let wh = app.webhook();
             let on = !wh.is_empty() && wh.to_lowercase().contains("discord");
-            Ok(rj(200, json!({"webhook": wh, "discord_on": on})))
+            // le webhook embarqué n'est jamais renvoyé à la page (on ne montre que celui du config.json)
+            let shown = app.load_cfg().get("discord_webhook").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+            let shown = if shown.contains("XXXX") { String::new() } else { shown };
+            Ok(rj(200, json!({"webhook": shown, "discord_on": on})))
         }
         "/" | "/index.html" => Ok(rb(200, assets::studio_html(), "text/html; charset=utf-8")),
         "/favicon.svg" => Ok(rb(200, assets::FAVICON_SVG.to_vec(), "image/svg+xml")),
@@ -1009,32 +1040,48 @@ fn post(app: &App, p: &str, q: &HashMap<String, String>, h: &HeaderMap, body: &[
                 }
                 return Ok(rj(200, json!({"ok": true})));
             }
-            let ext = ext_of(&name);
-            if [".mtl", ".png", ".jpg", ".jpeg", ".bmp", ".tga"].contains(&ext.as_str()) {
-                let td = app.paths.myshapes.join("_textures");
-                std::fs::create_dir_all(&td)?;
-                std::fs::write(td.join(&name), body)?;
-                return Ok(rj(200, json!({"resource": name})));
+            match store_shape(app, &name, body) {
+                Ok(v) => Ok(rj(200, v)),
+                Err(m) => Ok(err(400, m)),
             }
-            if !SHAPE_EXT.contains(&ext.as_str()) {
-                return Ok(err(400, "Format non pris en charge : utilise .obj, .stl ou .glb (depuis Blender : Fichier > Exporter)."));
-            }
-            let nf = match meshio::load_mesh(body, &name) {
-                Ok((_, f)) => f.len(),
-                Err(e) => return Ok(err(400, e.0)),
+        }
+        "/api/myshape-zip" => {
+            // un .zip plein de chaînes : on range d'abord les textures/.mtl, puis chaque modèle
+            let mut z = match zip::ZipArchive::new(std::io::Cursor::new(body)) {
+                Ok(z) => z,
+                Err(_) => return Ok(err(400, "Ce .zip est illisible.")),
             };
-            if nf > 1_500_000 {
-                return Ok(err(400, format!("Forme beaucoup trop lourde ({} triangles). Allège-la avec « Décimer » dans Blender.", nf)));
+            let mut items: Vec<(String, Vec<u8>)> = Vec::new();
+            for i in 0..z.len() {
+                let mut f = z.by_index(i)?;
+                if f.is_dir() || f.size() > 200_000_000 {
+                    continue;
+                }
+                let nm = basename(&f.name().replace('\\', "/"));
+                if nm.is_empty() || nm.starts_with('.') || nm.starts_with("__MACOSX") {
+                    continue;
+                }
+                let e = ext_of(&nm);
+                if !SHAPE_EXT.contains(&e.as_str()) && ![".mtl", ".png", ".jpg", ".jpeg", ".bmp", ".tga"].contains(&e.as_str()) {
+                    continue;
+                }
+                let mut b = Vec::new();
+                f.read_to_end(&mut b)?;
+                items.push((nm, b));
             }
-            let safe = alnum_safe(&stem(&name), "forme");
-            let mut fnm = format!("{}{}", safe, ext);
-            let mut k = 2;
-            while app.paths.myshapes.join(&fnm).exists() {
-                fnm = format!("{} {}{}", safe, k, ext);
-                k += 1;
+            items.sort_by_key(|(n, _)| SHAPE_EXT.contains(&ext_of(n).as_str()));
+            let (mut names, mut errs) = (Vec::new(), Vec::new());
+            for (nm, b) in &items {
+                match store_shape(app, nm, b) {
+                    Ok(v) => {
+                        if let Some(n) = v.get("name") {
+                            names.push(n.clone());
+                        }
+                    }
+                    Err(m) => errs.push(format!("{} : {}", nm, m)),
+                }
             }
-            std::fs::write(app.paths.myshapes.join(&fnm), body)?;
-            Ok(rj(200, json!({"name": fnm, "triangles": nf, "allege": nf > 18000})))
+            Ok(rj(200, json!({"names": names, "errors": errs})))
         }
         "/api/project-save" => {
             if app.st.lock().unwrap().data.is_none() {

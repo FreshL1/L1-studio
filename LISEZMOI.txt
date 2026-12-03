@@ -1,5 +1,12 @@
-L1 WEAPON STUDIO — VERSION 102 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 103 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 103 (corrections + chaines)
+- Corrige l'ecran noir des ambiances Neon, Dore, Drama et Clair.
+- Les exports repartent bien sur le Discord L1.
+- Import de chaines en masse : selectionne plusieurs fichiers d'un coup,
+  glisse un dossier entier ou un .zip plein de chaines (onglet Images >
+  Mes chaines).
 
 NOUVEAU EN VERSION 102 (nouveau logo L1)
 - Le logo officiel L1 est partout : icone de l'appli, ecran de

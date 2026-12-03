@@ -493,15 +493,15 @@ body.has-model aside p.sub{display:none}
           <div id="myShapeGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0"></div>
           <div id="myShapeDrop" style="border:1.5px dashed #5a4630;border-radius:9px;padding:9px;text-align:center;cursor:pointer;font-size:12px;margin:4px 0">
             <b>➕ Importer ma forme 3D</b><br><span style="color:var(--muted)">Clique ou glisse ici un .glb, .stl ou .obj (avec son .mtl et ses images pour garder les couleurs)</span></div>
-          <input type="file" id="obFile" accept=".obj,.stl,.glb,.mtl,.png,.jpg,.jpeg" multiple>
+          <input type="file" id="obFile" accept=".obj,.stl,.glb,.mtl,.png,.jpg,.jpeg,.zip" multiple>
           <div style="font-size:11.5px;color:var(--muted)">Tes formes sont gardées dans « Mes formes » pour la prochaine fois. Clique dessus pour les mettre sur l'arme, puis glisse-les où tu veux. Les objets très détaillés sont allégés automatiquement (couleurs gardées).</div>
           <div id="obList" class="parts"></div>
         </details>
         <details class="grp" data-tab="images"><summary>Mes chaînes</summary>
           <div id="myChainGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0"></div>
           <div id="chDrop" style="border:1.5px dashed #5a4630;border-radius:9px;padding:9px;text-align:center;cursor:pointer;font-size:12px;margin:4px 0">
-            <b>➕ Importer ma chaîne</b><br><span style="color:var(--muted)">Clique ou glisse ici un .glb, .stl ou .obj de ta chaîne / pendentif (avec .mtl + images pour les couleurs)</span></div>
-          <input type="file" id="chFile" accept=".obj,.stl,.glb,.mtl,.png,.jpg,.jpeg" multiple>
+            <b>➕ Importer mes chaînes</b><br><span style="color:var(--muted)">Clique ou glisse ici <b>autant de chaînes que tu veux</b> : plusieurs .glb / .stl / .obj d'un coup, un <b>.zip</b> ou carrément un <b>dossier</b> (avec .mtl + images pour les couleurs)</span></div>
+          <input type="file" id="chFile" accept=".obj,.stl,.glb,.mtl,.png,.jpg,.jpeg,.zip" multiple>
           <div style="font-size:11.5px;color:var(--muted)">Tes chaînes sont gardées ici pour la prochaine fois. Clique dessus pour la poser sur l'arme, puis glisse-la / tourne-la où tu veux (comme les formes). Astuce : elle pend toute seule si une chaîne/cordon est activé dans « Pendentif ».</div>
         </details>
         <label class="row" data-tab="arme" style="margin-top:8px">Aperçu automatique <input type="checkbox" id="stAuto" checked></label>
@@ -1003,7 +1003,11 @@ if(gl){
 const BGP={
   studio:{top:'#1d2027',bot:'#08090c',glow:.6,wm:.035,floor:[.15,.16,.19]},
   day:{top:'#5d7189',bot:'#1a222c',glow:.45,wm:.05,floor:[.30,.33,.37]},
-  night:{top:'#0b1430',bot:'#020309',glow:1,wm:.04,floor:[.05,.06,.10]}
+  night:{top:'#0b1430',bot:'#020309',glow:1,wm:.04,floor:[.05,.06,.10]},
+  dore:{top:'#2a2012',bot:'#0c0905',glow:.8,wm:.04,floor:[.22,.17,.10]},
+  neonfroid:{top:'#0c1426',bot:'#04060c',glow:1,wm:.04,floor:[.06,.08,.14]},
+  dramatique:{top:'#101114',bot:'#020203',glow:.35,wm:.025,floor:[.04,.04,.05]},
+  clair:{top:'#c9ced8',bot:'#8a909c',glow:.3,wm:.06,floor:[.55,.57,.62]}
 };
 const FONT='"Arial Black","Segoe UI Black",Impact,system-ui,sans-serif';
 const hexRgb=h=>{h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];};
@@ -1018,7 +1022,7 @@ const SKY={
   night:{sky:['#02040c','#0a1030','#2a1f4a','#7a3a4a'],win:.6,stars:1,haze:'#ff9a5a'}
 };
 function drawSkyline(c,w,h,hy,k){
-  const r=rng(1337),sk=SKY[envName];
+  const r=rng(1337),sk=SKY[envName]||SKY[{dore:'studio',neonfroid:'night',dramatique:'night',clair:'day'}[envName]]||SKY.studio;
   let g=c.createLinearGradient(0,0,0,hy);sk.sky.forEach((col,i)=>g.addColorStop(i/(sk.sky.length-1),col));c.fillStyle=g;c.fillRect(0,0,w,hy+2);
   if(sk.stars){c.fillStyle='#fff';for(let i=0;i<220;i++){const x=r()*w,y=r()*hy*.7,z=r();c.globalAlpha=sk.stars*z*.8;c.fillRect(x,y,1+z*k*.002,1+z*k*.002);}c.globalAlpha=1;}
   // collines au loin
@@ -1268,7 +1272,7 @@ function drawLocation(c,w,h){
 }
 const locCv=document.createElement('canvas');
 function paintBg(ctx,w,h){
-  const p=BGP[envName],ac=hexRgb($('bgCol').value),txt=($('bgText').value||'').trim().toUpperCase();
+  const p=BGP[envName]||BGP.studio,ac=hexRgb($('bgCol').value),txt=($('bgText').value||'').trim().toUpperCase();
   const s=Math.min(w,h),light=ac.map(v=>v+(255-v)*.55),dark=ac.map(v=>v*.35);
   let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,p.top);g.addColorStop(1,p.bot);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
   locCv.width=w;locCv.height=h;const lc=locCv.getContext('2d');let hasLoc=false;
@@ -1849,7 +1853,7 @@ function frame(now){
     const dpr=fluide()?1:Math.min(window.devicePixelRatio||1,dprCap);const w=canvas.clientWidth*dpr|0,h=canvas.clientHeight*dpr|0;
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     gl.viewport(0,0,w,h);gl.clearColor(0,0,0,window.CUTOUT?0:1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    let E=ENVS[envName];if(window.LIGHTFX){const L=window.LIGHTFX;E=Object.assign({},E,{c1:[E.c1[0]*L.k1[0],E.c1[1]*L.k1[1],E.c1[2]*L.k1[2]],c2:[E.c2[0]*L.k2[0],E.c2[1]*L.k2[1],E.c2[2]*L.k2[2]],amb:E.amb*L.amb});}
+    let E=ENVS[envName]||ENVS.studio;if(window.LIGHTFX){const L=window.LIGHTFX;E=Object.assign({},E,{c1:[E.c1[0]*L.k1[0],E.c1[1]*L.k1[1],E.c1[2]*L.k1[2]],c2:[E.c2[0]*L.k2[0],E.c2[1]*L.k2[1],E.c2[2]*L.k2[2]],amb:E.amb*L.amb});}
     if(window.LIGHTMAN&&window.LIGHTMAN.on){const M=window.LIGHTMAN,i=M.i,wr=1+Math.max(0,M.w)*0.6,wb=1+Math.max(0,-M.w)*0.6;
       E=Object.assign({},E,{c1:[E.c1[0]*i*wr,E.c1[1]*i,E.c1[2]*i*wb],c2:[E.c2[0]*i,E.c2[1]*i,E.c2[2]*i],amb:E.amb*(0.55+0.45*i),l1:[E.l1[0],M.h,E.l1[2]]});}
     const bgOn=$('bgOn').checked;const roomOn=!!(scene&&RP&&isRoom()&&CHAR.pose==='none')&&!window.CUTOUT;
@@ -1915,7 +1919,7 @@ function frame(now){
         gl.depthMask(false);gl.useProgram(FL);
         gl.uniformMatrix4fv(FU.uProj,false,proj);gl.uniformMatrix4fv(FU.uView,false,view);
         gl.uniform3f(FU.fCenter,pc[0],fy,pc[2]);gl.uniform1f(FU.fR,fr);
-        const fc=roomOn&&E.plate?E.plate:BGP[envName].floor,ac=hexRgb($('bgCol').value);
+        const fc=roomOn&&E.plate?E.plate:(BGP[envName]||BGP.studio).floor,ac=hexRgb($('bgCol').value);
         gl.uniform3fv(FU.fCol,fc);gl.uniform3f(FU.fAcc,ac[0]/255,ac[1]/255,ac[2]/255);
         gl.uniform1f(FU.rot,cam.auto);gl.uniform2fv(FU.ext,pose.ext);gl.uniform1f(FU.shK,0.75);
         gl.bindVertexArray(floorVao);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null);
@@ -4267,15 +4271,31 @@ async function loadMyChains(){const box=$('myChainGrid');if(!box)return;box.inne
     b.onclick=e=>{if(e.target.classList.contains('del')){e.stopPropagation();if(!window.confirm||confirm('Enlever « '+lb+' » de Mes chaînes ?')){CHAINS.delete(f);saveChains();fetch('/api/myshape-del',{method:'POST',headers:{'X-Filename':encodeURIComponent(f)}}).then(()=>{loadMyChains();if(typeof loadMyShapes==='function')loadMyShapes();});}return;}
       placeChain(f,lb);};
     box.appendChild(b);});}
-async function importChains(files){let last=null;
-  for(const f of files){try{const r=await fetch('/api/myshape',{method:'POST',headers:{'X-Filename':encodeURIComponent(f.name)},body:await f.arrayBuffer()});const j=await r.json();if(!r.ok)throw new Error(j.error);if(j.name){last=j;CHAINS.add(j.name);}}catch(err){stMsg(f.name+' : '+err.message,'err');}}
+async function importChains(files){files=[...files].filter(Boolean);if(!files.length)return;
+  // textures/.mtl d'abord (les .obj les retrouvent), puis les modèles, puis les .zip
+  const rk=f=>/\.zip$/i.test(f.name)?2:/\.(obj|stl|glb)$/i.test(f.name)?1:0;files.sort((x,y)=>rk(x)-rk(y));
+  const added=[];let errs=0,n=0;const tot=files.filter(f=>rk(f)>0).length;
+  for(const f of files){try{
+      if(rk(f)>0)stMsg('Import des chaînes… '+(++n)+' / '+tot,'ok');
+      if(/\.zip$/i.test(f.name)){const r=await fetch('/api/myshape-zip',{method:'POST',body:await f.arrayBuffer()});const j=await r.json();if(!r.ok)throw new Error(j.error);
+        (j.names||[]).forEach(x=>{CHAINS.add(x);added.push(x);});errs+=(j.errors||[]).length;continue;}
+      const r=await fetch('/api/myshape',{method:'POST',headers:{'X-Filename':encodeURIComponent(f.name)},body:await f.arrayBuffer()});const j=await r.json();if(!r.ok)throw new Error(j.error);if(j.name){CHAINS.add(j.name);added.push(j.name);}
+    }catch(err){errs++;stMsg(f.name+' : '+err.message,'err');}}
   saveChains();await loadMyChains();if(typeof loadMyShapes==='function')loadMyShapes();
-  if(last){stMsg('Chaîne ajoutée à « Mes chaînes » ✓','ok');if(st.models&&st.models.length)placeChain(last.name,last.name.replace(/\.(obj|stl|glb)$/i,''));}}
+  if(added.length===1){stMsg('Chaîne ajoutée à « Mes chaînes » ✓','ok');if(st.models&&st.models.length)placeChain(added[0],added[0].replace(/\.(obj|stl|glb)$/i,''));}
+  else if(added.length>1)stMsg(added.length+' chaînes ajoutées à « Mes chaînes » ✓'+(errs?' ('+errs+' fichier(s) ignoré(s))':'')+' — clique sur une chaîne pour la poser.','ok');
+  else if(!errs)stMsg('Aucune chaîne trouvée (.glb, .stl, .obj ou .zip).','err');}
+// glisser un DOSSIER entier de chaînes : on lit tout son contenu
+async function chainDropFiles(dt){const out=[];const items=[...(dt.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  if(!items.length)return [...dt.files];
+  const walk=async(e,depth)=>{if(e.isFile){out.push(await new Promise((ok,ko)=>e.file(ok,ko)));return;}
+    if(e.isDirectory&&depth<4){const rd=e.createReader();let batch;do{batch=await new Promise((ok,ko)=>rd.readEntries(ok,ko));for(const c of batch)await walk(c,depth+1);}while(batch.length);}};
+  for(const e of items){try{await walk(e,0);}catch(_){}}return out;}
 $('chDrop')&&($('chDrop').onclick=()=>$('chFile').click());
 $('chFile')&&($('chFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)importChains(fs);});
 ['dragover','dragenter'].forEach(t=>$('chDrop')&&$('chDrop').addEventListener(t,e=>{e.preventDefault();e.stopPropagation();$('chDrop').style.borderColor='var(--accent)';}));
 $('chDrop')&&$('chDrop').addEventListener('dragleave',()=>{$('chDrop')&&($('chDrop').style.borderColor='#5a4630');});
-$('chDrop')&&$('chDrop').addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();$('chDrop').style.borderColor='#5a4630';importChains([...e.dataTransfer.files]);});
+$('chDrop')&&$('chDrop').addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();$('chDrop').style.borderColor='#5a4630';chainDropFiles(e.dataTransfer).then(importChains);});
 loadMyChains();
 /* ===================== Styles prêts (presets 1 clic) ===================== */
 const STYLE_PRESETS=[

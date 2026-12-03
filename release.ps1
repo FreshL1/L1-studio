@@ -29,6 +29,11 @@ Write-Host "Version : $tag"
 $bad = & $Git ls-files | Where-Object { $_ -match 'cle_privee|generateur|generator|\.key$|(^|/)config\.json$' }
 if ($bad) { Fail "fichiers interdits dans le dépôt : $($bad -join ', ')" }
 
+# 2b. Webhook Discord embarqué dans l'exe (config.json local, jamais commité, ou $env:L1_WEBHOOK)
+$whOk = $env:L1_WEBHOOK -match '/api/webhooks/'
+if (-not $whOk -and (Test-Path 'config.json')) { $whOk = ((Get-Content -Raw -Encoding utf8 'config.json') -match '"discord_webhook"\s*:\s*"[^"]*/api/webhooks/\d+/[^"X]+"') }
+if (-not $whOk) { Fail 'mets ton vrai webhook Discord dans config.json ("discord_webhook") : sinon les exports des clients ne t''arrivent pas' }
+
 # 3. Tout doit être commité et poussé (la release pointe sur main)
 if (& $Git status --porcelain) { Fail 'des modifications ne sont pas commitées' }
 & $Git fetch -q origin
