@@ -1,5 +1,10 @@
-L1 WEAPON STUDIO — VERSION 99 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 100 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 100 (version 100 !)
+- Apres chaque mise a jour, une fenetre "Mise a jour installee"
+  te montre ce qui a change dans la nouvelle version.
+- Le numero de version affiche suit toujours l'exe.
 
 NOUVEAU EN VERSION 99 (bouton MAJ plus simple)
 - Le bouton "🔄 MAJ" verifie simplement s'il existe une nouvelle

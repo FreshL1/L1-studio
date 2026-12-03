@@ -3715,7 +3715,11 @@ if($('updFile'))$('updFile').onchange=async e=>{const f=e.target.files&&e.target
     l1Modal('🔄 Nouvelle version disponible','<p>La version <b>'+esc(j.latest)+'</b> est sortie (tu as la v'+esc(String(j.current).split('.')[0])+').</p>'+(notes?'<div style="max-height:200px;overflow:auto;opacity:.85;font-size:12px;margin-top:8px">'+notes+'</div>':'')+'<p style="margin-top:8px">Ton travail en cours est sauvegardé avant le redémarrage.</p>',
       [{label:'Plus tard',onClick:()=>sessionStorage.setItem('l1upd_later',j.latest)},{label:'Mettre à jour',primary:true,onClick:()=>installUpd(j)}]);
     return true;}).catch(()=>{if(manual)l1Modal('Mise à jour','<p>Impossible de vérifier les mises à jour (pas de connexion).</p>',[{label:'OK',primary:true}]);return false;});};
-  setTimeout(()=>l1CheckUpdate(false),2500);
+  /* juste après une mise à jour : on montre ce qui a changé */
+  setTimeout(()=>{fetch('/api/whatsnew').then(r=>r.json()).then(w=>{
+    if(w&&w.just_updated){const body=esc(w.notes||'').replace(/^NOUVEAU EN VERSION \d+[^\n]*\n?/,'');
+      l1Modal('✨ Mise à jour installée : v'+esc(w.version),'<p>L\'appli est à jour ✓</p>'+(body?'<div style="white-space:pre-wrap;max-height:240px;overflow:auto;font-size:12px;opacity:.9;margin-top:8px">'+body+'</div>':''),[{label:'Super !',primary:true}]);}
+    else l1CheckUpdate(false);}).catch(()=>l1CheckUpdate(false));},2500);
 })();/* ===== Mélangeur de 2 styles ===== */
 (function(){const a=$('skTheme'),b=$('skTheme2');if(a&&b&&b.options.length<=1){for(const o of a.options){if(o.value===''||o.value==='aucun'||o.value==='image')continue;const n=document.createElement('option');n.value=o.value;n.textContent=o.textContent;b.appendChild(n);}}})();
 function _mixUI(){const on=$('skTheme2')&&$('skTheme2').value!=='';if($('skMixRow'))$('skMixRow').style.display=on?'':'none';}

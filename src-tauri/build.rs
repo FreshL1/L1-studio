@@ -32,6 +32,8 @@ fn main() {
     writeln!(s, "pub static STUDIO_HTML: &[u8] = include_bytes!({:?});", ui.join("studio.html").to_string_lossy()).unwrap();
     writeln!(s, "pub static FAVICON_SVG: &[u8] = include_bytes!({:?});", ui.join("favicon.svg").to_string_lossy()).unwrap();
     writeln!(s, "pub static FAVICON_ICO: &[u8] = include_bytes!({:?});", ui.join("favicon.ico").to_string_lossy()).unwrap();
+    writeln!(s, "pub static LISEZMOI: &[u8] = include_bytes!({:?});", root.join("LISEZMOI.txt").to_string_lossy()).unwrap();
+    println!("cargo:rerun-if-changed={}", root.join("LISEZMOI.txt").display());
     std::fs::write(out.join("assets_gen.rs"), s).unwrap();
 
     tauri_build::build();

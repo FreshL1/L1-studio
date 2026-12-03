@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const QUOTE: &AsciiSet = &NON_ALPHANUMERIC.remove(b'-').remove(b'_').remove(b'.').remove(b'~').remove(b'/');
-const LIC_OPEN: &[&str] = &["/api/licence", "/api/licence-activate", "/api/licence-remove", "/api/update-check", "/api/update-install", "/api/restart"];
+const LIC_OPEN: &[&str] = &["/api/whatsnew", "/api/licence", "/api/licence-activate", "/api/licence-remove", "/api/update-check", "/api/update-install", "/api/restart"];
 const SHAPE_EXT: [&str; 3] = [".obj", ".stl", ".glb"];
 pub const DEFAULT_CONTACT: &str = "Pour acheter une clé : Discord .gg/l1market";
 
@@ -106,6 +106,8 @@ pub struct App {
     np: Mutex<Np>,
     thumbs: Mutex<HashMap<(PathBuf, u64), Vec<u8>>>,
     fonts: Mutex<HashMap<String, Arc<Vec<u8>>>>,
+    /// l'appli vient d'être mise à jour (un .exe.old traînait au démarrage)
+    just_updated: std::sync::atomic::AtomicBool,
 }
 
 #[derive(Default)]
@@ -127,6 +129,7 @@ impl App {
             np: Mutex::new(Np { last: Arc::new(Mutex::new(json!({}))), ..Default::default() }),
             thumbs: Mutex::new(HashMap::new()),
             fonts: Mutex::new(HashMap::new()),
+            just_updated: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
@@ -554,6 +557,11 @@ fn get(app: &App, p: &str, q: &HashMap<String, String>) -> RR {
         }
         "/api/fonts" => Ok(rj(200, json!(app.font_list()))),
         "/api/update-check" => Ok(rj(200, update_check())),
+        "/api/whatsnew" => {
+            let just = app.just_updated.swap(false, std::sync::atomic::Ordering::SeqCst);
+            let major = VERSION.split('.').next().unwrap_or("0").to_string();
+            Ok(rj(200, json!({"version": major, "just_updated": just, "notes": whats_new(&major)})))
+        }
         #[cfg(debug_assertions)]
         "/api/_geom" => {
             let o: Value = serde_json::from_str(q.get("o").map(|s| s.as_str()).unwrap_or("{}")).unwrap_or(json!({}));
@@ -1455,6 +1463,16 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 const RELEASES_API: &str = "https://api.github.com/repos/FreshL1/L1-studio/releases/latest";
 const ASSET_EXE: &str = "L1WeaponStudio.exe";
 
+/// Bloc « NOUVEAU EN VERSION N » du LISEZMOI embarqué.
+fn whats_new(major: &str) -> String {
+    let txt = String::from_utf8_lossy(assets::LISEZMOI);
+    let head = format!("NOUVEAU EN VERSION {}", major);
+    let Some(i) = txt.find(&head) else { return String::new() };
+    let rest = &txt[i..];
+    let end = rest[head.len()..].find("NOUVEAU EN VERSION ").map(|k| k + head.len()).unwrap_or(rest.len());
+    rest[..end].trim().to_string()
+}
+
 fn version_num(v: &str) -> Vec<u64> {
     v.trim().trim_start_matches(|c| c == 'v' || c == 'V').split(|c: char| !c.is_ascii_digit()).filter(|s| !s.is_empty()).map(|s| s.parse().unwrap_or(0)).collect()
 }
@@ -1574,6 +1592,9 @@ fn restart_soon(app: &App) {
 /// Au démarrage : supprime l'ancien exe laissé par une mise à jour.
 pub fn cleanup_old(app: &App) {
     let old = app.paths.exe.with_extension("exe.old");
+    if old.exists() {
+        app.just_updated.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
     for _ in 0..10 {
         if !old.exists() || std::fs::remove_file(&old).is_ok() {
             break;
