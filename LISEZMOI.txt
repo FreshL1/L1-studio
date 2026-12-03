@@ -1,5 +1,15 @@
-L1 WEAPON STUDIO — VERSION 106 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 107 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 107 (plein de nouveaux effets)
+- 8 nouveaux styles de skin (visibles en jeu) : Nid d'abeille, Vagues,
+  Ondes, Zigzag, Pois, Glitch, Aurore boreale, Synthwave.
+- 8 nouveaux effets pour le texte 3D : Flammes, Lave, Glace,
+  Holographique, Toxique, Galaxie, Damier et Camo (2 couleurs).
+- 9 nouvelles particules dans le decor : Feu, Fumee, Eclairs, Billets,
+  Confettis, Pluie, Etoiles scintillantes, Bulles, Petales.
+- Les particules apparaissent maintenant aussi sur les GIF, les videos
+  et les captures (avant elles n'etaient visibles que dans l'appli).
 
 NOUVEAU EN VERSION 106 (logo L1 sur le bureau)
 - Apres une mise a jour, Windows affiche tout de suite le nouveau logo L1

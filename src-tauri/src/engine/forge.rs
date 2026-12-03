@@ -1049,6 +1049,50 @@ fn text_motif(motif: &str, c1: &str, c2: &str) -> Option<Rgba> {
                     } else {
                         b
                     }
+                }                // ===== v107 : nouveaux effets de texte =====
+                "flammes" => [255.0 - 60.0 * y * y, 230.0 * (1.0 - y) + 20.0, 80.0 * (1.0 - y)],
+                "lave" => {
+                    let t = ((x * 9.0 + y * 7.0).sin() * (x * 4.0 - y * 11.0).cos()) * 0.5 + 0.5;
+                    [180.0 + 75.0 * t, 20.0 + 180.0 * t * t, 40.0 * t * t * t]
+                }
+                "glace" => {
+                    let t = ((x * 3.0 + y * 5.0) * PI).sin() * 0.5 + 0.5;
+                    [90.0 + 120.0 * t, 170.0 + 75.0 * t, 230.0 + 25.0 * t]
+                }
+                "holo" => {
+                    let h = x * 0.6 + y * 0.4;
+                    let c = theme::hsv2rgb(h - h.floor(), 0.45, 1.0);
+                    [c[0] * 255.0, c[1] * 255.0, c[2] * 255.0]
+                }
+                "toxique" => [170.0 - 130.0 * y, 255.0 - 135.0 * y, 40.0 - 30.0 * y],
+                "galaxie" => {
+                    let hsh = |p: f64, q: f64| {
+                        let v = (p * 12.9898 + q * 78.233).sin() * 43758.5453;
+                        v - v.floor()
+                    };
+                    if hsh(xi as f64, yi as f64) > 0.93 {
+                        [255.0, 255.0, 255.0]
+                    } else {
+                        [30.0 + 90.0 * x, 10.0 + 30.0 * y, 60.0 + 140.0 * x]
+                    }
+                }
+                "damier" => {
+                    if ((x * 6.0).floor() + (y * 6.0).floor()) as i64 % 2 == 0 {
+                        a
+                    } else {
+                        b
+                    }
+                }
+                "camo" => {
+                    let v = ((x * 5.0).floor() * 12.9898 + (y * 5.0).floor() * 78.233).sin() * 43758.5453;
+                    let v = v - v.floor();
+                    if v < 0.36 {
+                        a
+                    } else if v < 0.7 {
+                        b
+                    } else {
+                        [(a[0] + b[0]) * 0.3, (a[1] + b[1]) * 0.3, (a[2] + b[2]) * 0.3]
+                    }
                 }
                 _ => return None,
             };

@@ -165,12 +165,30 @@ const CAMO: &[(&str, [&str; 4])] = &[
     ("desert", ["#cdb488", "#ad8f58", "#8c7142", "#6a5530"]),
 ];
 
+// helpers des styles v107 (mêmes formules que le JS)
+const TAU: f64 = 6.283185307179586;
+fn fr(t: f64) -> f64 {
+    t - t.floor()
+}
+fn c01(t: f64) -> f64 {
+    t.max(0.0).min(1.0)
+}
+fn mx(a: [f64; 3], b: [f64; 3], t: f64) -> [f64; 3] {
+    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+}
+fn lim(c: [f64; 3]) -> [f64; 3] {
+    [c[0].min(255.0), c[1].min(255.0), c[2].min(255.0)]
+}
+fn hs(a: f64, b: f64) -> f64 {
+    fr((a * 12.9898 + b * 78.233).sin() * 43758.5453)
+}
 pub const THEMES: &[&str] = &[
     "uni", "degrade", "rgb", "carbone", "or", "chrome", "orrose", "cuivre", "militaire", "sang", "glace", "neon", "ocean",
     "doreroyal", "zebre", "foil", "damas", "cameleon", "petrole", "toxique", "plasma", "thermique", "camo", "woodland",
     "multicam", "urbain", "hiver", "desert", "bois", "tigre", "marbre", "pixel", "hydro", "galaxie", "drapeau", "fibre",
     "diamant", "flammes", "serpent", "liquide", "eclairs", "leopard", "holo", "nacre", "givre", "brosse", "velours",
-    "ecailles", "marbreor", "prisme", "lave", "circuit", "damier", "fissure", "image",
+    "ecailles", "marbreor", "prisme", "lave", "circuit", "damier", "fissure", "hexa", "vague", "ondes", "zigzag", "pois", "glitch",
+    "aurore", "synthwave", "image",
 ];
 
 /// Carte de couleur du thème (Float32, 0-255, w×h×3). Port de themeCol().
@@ -674,7 +692,105 @@ pub fn theme_col(theme: &str, wg: usize, hg: usize, c1: &str, c2: &str, c3: &str
                 set!(i, mul3(cc1, 1.0 - crack * 0.85));
             }
         }
-        "image" if img.is_some() => {
+        // ===== v107 : nouveaux styles (port exact de themeCol) =====
+        "hexa" => {
+            let sc = 14.0 * scale;
+            let ry = 1.7320508075688772;
+            each_xy!(|x, y, _i| {
+                let (u, v) = (x as f64 / wf, y as f64 / hf);
+                let (px, py) = (u * sc, v * sc);
+                let ax = px - px.floor() - 0.5;
+                let ay = py - ry * (py / ry).floor() - ry / 2.0;
+                let (bx0, by0) = (px - 0.5, py - ry / 2.0);
+                let bx = bx0 - bx0.floor() - 0.5;
+                let by = by0 - ry * (by0 / ry).floor() - ry / 2.0;
+                let g = if ax * ax + ay * ay < bx * bx + by * by { [ax, ay] } else { [bx, by] };
+                let d = (g[0].abs() * 0.5 + g[1].abs() * 0.8660254037844386).max(g[0].abs());
+                let e = 0.5 - d;
+                let ln = c01((0.07 - e) / 0.03);
+                let k = 0.7 + 0.6 * e;
+                lim(mx([cc1[0] * k, cc1[1] * k, cc1[2] * k], cc2, ln))
+            })
+        }
+        "vague" => each_xy!(|x, y, _i| {
+            let (u, v) = (x as f64 / wf, y as f64 / hf);
+            let s = v * 10.0 * scale + (u * TAU * 2.0 * scale).sin() * 0.35;
+            let w = 0.5 + 0.5 * (s * TAU).sin();
+            let c = mx(cc1, cc2, w);
+            let hl = w.powi(14) * 70.0;
+            lim([c[0] + hl, c[1] + hl, c[2] + hl])
+        }),
+        "ondes" => each_xy!(|x, y, _i| {
+            let (u, v) = (x as f64 / wf, y as f64 / hf);
+            let (dx, dy) = (u - 0.5, v - 0.5);
+            let d = (dx * dx + dy * dy).sqrt() * 28.0 * scale;
+            let w = 0.5 + 0.5 * d.cos();
+            mx(cc1, cc2, w * w * w)
+        }),
+        "zigzag" => each_xy!(|x, y, _i| {
+            let (u, v) = (x as f64 / wf, y as f64 / hf);
+            let sc = 10.0 * scale;
+            let s = v * sc + (fr(u * sc) - 0.5).abs() * 2.0;
+            if s.floor().rem_euclid(2.0) != 0.0 {
+                cc2
+            } else {
+                cc1
+            }
+        }),
+        "pois" => each_xy!(|x, y, _i| {
+            let (u, v) = (x as f64 / wf, y as f64 / hf);
+            let sc = 16.0 * scale;
+            let (cx, cy) = (fr(u * sc) - 0.5, fr(v * sc) - 0.5);
+            let r = (cx * cx + cy * cy).sqrt();
+            mx(cc1, cc2, c01((0.3 - r) / 0.05))
+        }),
+        "glitch" => each_xy!(|x, y, _i| {
+            let (u, v) = (x as f64 / wf, y as f64 / hf);
+            let b = (v * 40.0 * scale).floor();
+            let hv = hs(b, 1.0);
+            let off = if hv > 0.7 { (hs(b, 2.0) - 0.5) * 0.3 } else { 0.0 };
+            let uu = u + off;
+            let mut c = cc1;
+            if hv > 0.45 {
+                let blk = hs((uu * 10.0 * scale).floor(), b + 7.0);
+                if blk > 0.62 {
+                    c = cc2;
+                } else if blk < 0.16 {
+                    c = cc3;
+                }
+            }
+            let k = if fr(v * 180.0) > 0.5 { 1.0 } else { 0.82 };
+            [c[0] * k, c[1] * k, c[2] * k]
+        }),
+        "aurore" => each_xy!(|x, y, _i| {
+            let (u, v) = (x as f64 / wf, y as f64 / hf);
+            let sh = 0.7 + 0.3 * (u * 80.0 * scale).sin();
+            let a1 = (-((v - 0.35 - 0.12 * (u * TAU * 1.5 * scale + 0.8).sin()) * 8.0).powi(2)).exp();
+            let a2 = (-((v - 0.62 - 0.1 * (u * TAU * 2.3 * scale + 2.0).sin()) * 9.0).powi(2)).exp();
+            let mut o = [0.0; 3];
+            for k in 0..3 {
+                o[k] = cc1[k] * 0.15 + cc2[k] * a1 * sh + cc3[k] * a2 * sh * 0.8;
+            }
+            lim(o)
+        }),
+        "synthwave" => each_xy!(|x, y, _i| {
+            let (u, v) = (x as f64 / wf, y as f64 / hf);
+            if v < 0.55 {
+                let (dx, dy) = (u - 0.5, v - 0.36);
+                let r = (dx * dx + dy * dy).sqrt();
+                if r < 0.17 && !(v > 0.36 && fr(v * 40.0) < 0.3) {
+                    cc3
+                } else {
+                    mx(cc1, cc2, v / 0.55)
+                }
+            } else {
+                let d = (v - 0.55) / 0.45;
+                let zz = 1.0 / (d + 0.03);
+                let hl = if fr(zz * 0.5 * scale) < 0.08 { 1.0 } else { 0.0 };
+                let vl = if fr((u - 0.5) * zz * 1.2 * scale + 0.5) < 0.06 { 1.0 } else { 0.0 };
+                mx([cc1[0] * 0.12, cc1[1] * 0.12, cc1[2] * 0.12], cc3, f64::max(hl, vl) * c01(d * 3.0))
+            }
+        }),        "image" if img.is_some() => {
             let r = img.unwrap().resize_lanczos(wg, hg);
             for i in 0..n {
                 set!(i, [r.data[i * 4] as f64, r.data[i * 4 + 1] as f64, r.data[i * 4 + 2] as f64]);
