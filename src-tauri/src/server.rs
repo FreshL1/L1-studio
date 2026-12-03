@@ -403,6 +403,36 @@ fn bug(app: &App, path: &str, msg: &str) -> Resp {
     err(500, format!("Erreur inattendue : {} (détails enregistrés dans _dernier_bug.txt)", msg))
 }
 
+/// Envoie un message + fichiers sur un webhook Discord. Err((code HTTP, message)).
+/// Réessaie tout seul si Discord demande d'attendre (429).
+fn discord_post(url: &str, content: &str, files: &[(String, Vec<u8>, &str)]) -> Result<(), (u16, String)> {
+    let bnd = format!("----L1D{}", rand_hex(8));
+    let mut data = format!("--{}\r\nContent-Disposition: form-data; name=\"content\"\r\n\r\n{}\r\n", bnd, content).into_bytes();
+    for (i, (fname, bytes, ctype)) in files.iter().enumerate() {
+        data.extend_from_slice(format!("--{}\r\nContent-Disposition: form-data; name=\"files[{}]\"; filename=\"{}\"\r\nContent-Type: {}\r\n\r\n", bnd, i, fname, ctype).as_bytes());
+        data.extend_from_slice(bytes);
+        data.extend_from_slice(b"\r\n");
+    }
+    data.extend_from_slice(format!("--{}--\r\n", bnd).as_bytes());
+    for _ in 0..4 {
+        let res = ureq::post(url)
+            .set("Content-Type", &format!("multipart/form-data; boundary={}", bnd))
+            .set("User-Agent", "L1WeaponStudio")
+            .timeout(Duration::from_secs(300))
+            .send_bytes(&data);
+        match res {
+            Ok(_) => return Ok(()),
+            Err(ureq::Error::Status(429, r)) => {
+                let wait = r.header("Retry-After").and_then(|v| v.parse::<f64>().ok()).unwrap_or(2.0).clamp(0.5, 30.0);
+                std::thread::sleep(Duration::from_millis((wait * 1000.0) as u64 + 200));
+            }
+            Err(ureq::Error::Status(413, _)) => return Err((413, "Fichier trop lourd pour Discord.".into())),
+            Err(ureq::Error::Status(c, _)) => return Err((c, format!("Discord a refuse l'envoi ({}).", c))),
+            Err(_) => return Err((0, "Pas de connexion a Discord.".into())),
+        }
+    }
+    Err((429, "Discord est surcharge, reessaie dans un instant.".into()))
+}
 /// Range une forme/chaîne importée dans « mes_formes » (textures et .mtl dans _textures).
 fn store_shape(app: &App, name: &str, body: &[u8]) -> Result<Value, String> {
     let ext = ext_of(name);
@@ -992,35 +1022,83 @@ fn post(app: &App, p: &str, q: &HashMap<String, String>, h: &HeaderMap, body: &[
                 (Ok(a), Ok(b)) => (a, b),
                 _ => return Ok(rj(200, json!({"ok": false, "error": "donnees illisibles"}))),
             };
-            let bnd = format!("----L1D{}", rand_hex(8));
-            let content = format!(":gun: Nouvelle replace creee avec **L1 Weapon Studio** : **{}**", name);
-            let mut data = format!("--{}\r\nContent-Disposition: form-data; name=\"content\"\r\n\r\n{}\r\n", bnd, content).into_bytes();
-            if !gif_b.is_empty() {
-                data.extend_from_slice(format!("--{}\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"{}.gif\"\r\nContent-Type: image/gif\r\n\r\n", bnd, safe).as_bytes());
-                data.extend_from_slice(&gif_b);
-                data.extend_from_slice(b"\r\n");
-            }
-            if !rpf_b.is_empty() {
-                data.extend_from_slice(format!("--{}\r\nContent-Disposition: form-data; name=\"files[1]\"; filename=\"{}.rpf\"\r\nContent-Type: application/octet-stream\r\n\r\n", bnd, safe).as_bytes());
-                data.extend_from_slice(&rpf_b);
-                data.extend_from_slice(b"\r\n");
-            }
-            data.extend_from_slice(format!("--{}--\r\n", bnd).as_bytes());
-            let res = ureq::post(&url)
-                .set("Content-Type", &format!("multipart/form-data; boundary={}", bnd))
-                .set("User-Agent", "L1WeaponStudio")
-                .timeout(Duration::from_secs(40))
-                .send_bytes(&data);
-            Ok(match res {
-                Ok(_) => rj(200, json!({"ok": true})),
-                Err(ureq::Error::Status(code, _)) => {
-                    let msg = if code == 413 { "Fichier trop lourd pour Discord (limite ~8 Mo).".to_string() } else { format!("Discord a refuse l'envoi ({}).", code) };
-                    rj(200, json!({"ok": false, "error": msg}))
+            let head = format!(":gun: Nouvelle replace creee avec **L1 Weapon Studio** : **{}**", name);
+            let gif_file = |v: &mut Vec<(String, Vec<u8>, &'static str)>| {
+                if !gif_b.is_empty() {
+                    v.push((format!("{}.gif", safe), gif_b.clone(), "image/gif"));
                 }
-                Err(_) => rj(200, json!({"ok": false, "error": "Pas de connexion a Discord."})),
-            })
-        }
-        "/api/open" => {
+            };
+            // 1) tout d'un coup (marche sur les serveurs boostés, ou si la replace est petite)
+            let mut files = Vec::new();
+            gif_file(&mut files);
+            if !rpf_b.is_empty() {
+                files.push((format!("{}.rpf", safe), rpf_b.clone(), "application/octet-stream"));
+            }
+            let first = discord_post(&url, &head, &files);
+            if first.is_ok() || rpf_b.is_empty() {
+                return Ok(rj(200, match first {
+                    Ok(_) => json!({"ok": true}),
+                    Err(m) => json!({"ok": false, "error": m.1}),
+                }));
+            }
+            if first.as_ref().err().map(|e| e.0) != Some(413) {
+                return Ok(rj(200, json!({"ok": false, "error": first.err().unwrap().1})));
+            }
+            // 2) trop lourd : on compresse en .zip
+            let zipped = {
+                let mut cur = std::io::Cursor::new(Vec::new());
+                {
+                    let mut z = zip::ZipWriter::new(&mut cur);
+                    let o = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated).compression_level(Some(9));
+                    z.start_file(format!("{}.rpf", safe), o)?;
+                    z.write_all(&rpf_b)?;
+                    z.finish()?;
+                }
+                cur.into_inner()
+            };
+            let zname = format!("{}.zip", safe);
+            let mut files = Vec::new();
+            gif_file(&mut files);
+            files.push((zname.clone(), zipped.clone(), "application/zip"));
+            match discord_post(&url, &head, &files) {
+                Ok(_) => return Ok(rj(200, json!({"ok": true, "zip": true}))),
+                Err((c, m)) if c != 413 => return Ok(rj(200, json!({"ok": false, "error": m}))),
+                _ => {}
+            }
+            // 3) toujours trop lourd : découpé en morceaux (.zip.001, .002…) envoyés à la suite
+            for part in [9_000_000usize, 7_500_000] {
+                let chunks: Vec<&[u8]> = zipped.chunks(part).collect();
+                let n = chunks.len();
+                if n > 25 {
+                    break;
+                }
+                let mut ok = true;
+                for (i, c) in chunks.iter().enumerate() {
+                    let mut files = Vec::new();
+                    if i == 0 {
+                        gif_file(&mut files);
+                    }
+                    files.push((format!("{}.{:03}", zname, i + 1), c.to_vec(), "application/octet-stream"));
+                    let txt = if i == 0 {
+                        format!("{}\n:package: Fichier lourd : envoye en **{} parties**. Telecharge-les toutes dans le meme dossier puis ouvre le **.001** avec **7-Zip** (clic droit > 7-Zip > Extraire).", head, n)
+                    } else {
+                        format!(":package: **{}** : partie {}/{}", name, i + 1, n)
+                    };
+                    match discord_post(&url, &txt, &files) {
+                        Ok(_) => std::thread::sleep(Duration::from_millis(700)),
+                        Err((413, _)) if i == 0 => {
+                            ok = false;
+                            break;
+                        }
+                        Err((_, m)) => return Ok(rj(200, json!({"ok": false, "error": format!("{} (partie {}/{})", m, i + 1, n)}))),
+                    }
+                }
+                if ok {
+                    return Ok(rj(200, json!({"ok": true, "parts": n})));
+                }
+            }
+            Ok(rj(200, json!({"ok": false, "error": "Fichier trop lourd pour Discord, meme decoupe."})))
+        }        "/api/open" => {
             let name = fname("replace.rpf");
             let (_, ds) = forge::open_file(body, &name)?;
             let models = describe_models(&ds);

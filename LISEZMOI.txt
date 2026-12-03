@@ -1,5 +1,10 @@
-L1 WEAPON STUDIO — VERSION 104 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 105 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 105 (envoi Discord des grosses replaces)
+- Les replaces trop lourdes pour Discord (plus de 10 Mo) ne sont plus
+  bloquees : elles partent compressees en .zip, et si besoin en plusieurs
+  parties (.zip.001, .002...) a ouvrir avec 7-Zip.
 
 NOUVEAU EN VERSION 104 (securite)
 - Protection renforcee de la liaison Discord.

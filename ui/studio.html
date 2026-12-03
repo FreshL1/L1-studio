@@ -3992,7 +3992,7 @@ async function sendToDiscord(rpfBlob,name){try{
   const payload={name:(name||'arme').replace(/\.rpf$/i,'')};if(rpfBlob)payload.rpf=await blobToB64(rpfBlob);if(gif)payload.gif=await blobToB64(gif);
   const r=await fetch('/api/discord',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const j=await r.json().catch(()=>({}));
-  if(j.ok)stMsg('📤 Envoyé sur Discord ✓','ok');else if(!j.skip)stMsg('📤 Discord : '+(j.error||'envoi non abouti')+' — ta replace est bien exportée.','err');
+  if(j.ok)stMsg('📤 Envoyé sur Discord ✓'+(j.parts?' (fichier lourd : '+j.parts+' parties)':j.zip?' (compressé en .zip)':''),'ok');else if(!j.skip)stMsg('📤 Discord : '+(j.error||'envoi non abouti')+' — ta replace est bien exportée.','err');
 }catch(e){}}
 if($('dcSave'))$('dcSave').onclick=async()=>{const wh=$('dcWebhook').value.trim();$('dcMsg').textContent='Enregistrement…';$('dcMsg').style.color='var(--muted)';
   try{const r=await fetch('/api/setcfg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({discord_webhook:wh})});const j=await r.json().catch(()=>({}));
