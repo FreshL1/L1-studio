@@ -647,6 +647,9 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
       <label class="row">Signature <input type="text" id="sigText" value="By Fresh" maxlength="20" style="text-transform:none"></label>
       <label class="row">Sous la signature <input type="text" id="sig2Text" value=".gg/l1market" maxlength="28" style="text-transform:none;font-weight:600"></label>
       <label class="row">Couleur <input type="color" id="bgCol" value="#ff2a3c"></label>
+      <label class="row" title="Le rond sous l&#39;arme devient un socle en relief, éclairé par des LED en dessous">Socle en relief + LED <input type="checkbox" id="podOn" checked></label>
+      <label class="row">Couleur des LED <input type="color" id="ledCol" value="#ff2a3c"></label>
+      <label class="row">Effet des LED <select id="ledFx" style="width:140px"><option value="fixe">Fixe</option><option value="respire">Respiration</option><option value="rgb">Arc-en-ciel</option><option value="l1">Rouge / vert L1</option></select></label>
       <label class="row">Lieu en fond <select id="loc" style="width:140px"><optgroup label="Styles"><option value="armurerie" selected>Armurerie</option><option value="coffre">Coffre-fort</option><option value="cyber">Néon cyberpunk</option><option value="atelier">Atelier</option><option value="ruenuit">Rue de nuit</option><option value="carbone">Carbone</option><option value="beton">Béton</option><option value="briques">Briques</option><option value="marbre">Marbre noir</option><option value="camo">Camouflage</option><option value="synthwave">Synthwave</option><option value="rayons">Rayons</option><option value="hexa">Hexagones</option><option value="fumee">Fumée</option><option value="neon">Néon city</option><option value="desert">Désert</option><option value="bunker">Bunker</option><option value="podium">Podium studio</option><option value="studio_noir">Studio noir</option><option value="luxe">Luxe or</option><option value="aurora">Aurora</option><option value="sunset">Coucher de soleil</option><option value="vitrine">Vitrine verre</option><option value="projecteur">Projecteur</option><option value="nebuleuse">Nébuleuse</option><option value="braise">Braises</option></optgroup><optgroup label="Lieux"><option value="city">Ville (gratte-ciels)</option><option value="parking">Parking</option><option value="image">Mon image…</option><option value="none">Aucun</option></optgroup><optgroup label="Décors 3D"><option value="salon">Salon (3D)</option><option value="garage">Garage (3D)</option><option value="toit">Toit de nuit (3D)</option><option value="photo">Studio photo (3D)</option></optgroup></select></label>
       <button class="btn" id="locImgBtn" style="display:none">🖼️ Choisir une image (screen GTA)</button>
       <input type="file" id="locImg" accept="image/*">
@@ -1012,7 +1015,7 @@ in vec2 aXZ;uniform mat4 uProj,uView;uniform vec3 fCenter;uniform float fR;out v
 void main(){vL=aXZ;gl_Position=uProj*uView*vec4(fCenter+vec3(aXZ.x*fR,0.,aXZ.y*fR),1.);}`;
 const FLFS=`#version 300 es
 precision highp float;in vec2 vL;out vec4 o;
-uniform vec3 fCol,fAcc;uniform float fR,rot,shK;uniform vec2 ext;
+uniform vec3 fCol,fAcc,fLed;uniform float fR,rot,shK,pod;uniform vec2 ext;
 void main(){
  float d=length(vL);if(d>1.)discard;
  vec3 c=fCol*(1.35-.9*d);
@@ -1023,15 +1026,44 @@ void main(){
  vec2 e=q/ext;float soft=exp(-dot(e,e)*1.4),core=exp(-dot(e,e)*7.0);float sh=min(1.,soft*0.55+core*0.85);
  c*=1.-sh*shK;
  float a=smoothstep(1.,.45,d)*.72;
+ if(pod>0.){if(d>pod)discard;float e=d/pod;c=fCol*(1.25-.45*e)+fAcc*.06*exp(-e*e*5.);
+   c+=fAcc*ring*.9;c*=1.-sh*shK;c+=fLed*smoothstep(.03,0.,abs(e-.975))*.85+vec3(1.)*smoothstep(.012,0.,abs(e-.995))*.25;a=.9;}
  o=vec4(c,a);
 }`;
-function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh);}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p;}
-let P,BG,FL,U={},BU={},FU={},floorVao=null;
+/* socle en relief : paroi du cylindre + bande LED, puis halo au sol */
+const PDVS=`#version 300 es
+in vec3 aP;uniform mat4 uProj,uView;uniform vec3 uC;uniform float uR,uH;out vec3 vW;out vec3 vN;out float vY;
+void main(){vY=aP.y;vN=vec3(aP.x,0.,aP.z);float r=aP.y<.16?.965:1.;vW=uC+vec3(aP.x*uR*r,(aP.y-1.)*uH,aP.z*uR*r);gl_Position=uProj*uView*vec4(vW,1.);}`;
+const PDFS=`#version 300 es
+precision highp float;in vec3 vW;in vec3 vN;in float vY;out vec4 o;uniform vec3 uCam,uBase,uLed,uL1,uC1;
+void main(){vec3 N=normalize(vN);vec3 V=normalize(uCam-vW);if(dot(N,V)<-.02)discard;float nv=max(dot(N,V),0.);
+ vec3 L=normalize(uL1);vec3 c=uBase*(.45+.75*smoothstep(.15,1.,vY));
+ c+=uBase*uC1*max(dot(N,L),0.)*.22;c+=uC1*pow(max(dot(N,normalize(L+V)),0.),36.)*.18;
+ c+=uBase*pow(1.-nv,2.5)*.9;
+ c+=vec3(1.)*smoothstep(.955,.995,vY)*.22;
+ float band=smoothstep(.015,.05,vY)*(1.-smoothstep(.12,.155,vY));
+ c=mix(c,uLed*1.25+vec3(.35)*band,band*.95);
+ c+=uLed*exp(-max(vY-.155,0.)*11.)*.55*step(.155,vY);
+ o=vec4(c,1.);}`;
+const GLFS=`#version 300 es
+precision highp float;in vec2 vL;out vec4 o;uniform vec3 fLed;uniform float pod;
+void main(){float q=length(vL)/pod;if(q>1./pod)discard;float g=q<1.?1.:exp(-(q-1.)*3.2);g*=1.-smoothstep(.85/pod,1./pod,q);o=vec4(fLed*g*.75,1.);}`;function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh);}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p;}
+let P,BG,FL,U={},BU={},FU={},floorVao=null,PD,GLW,PDU={},GLU={},pdVao=null,pdN=0;
+function ledColor(t){const fx=$("ledFx")?$("ledFx").value:"fixe";let c=hexRgb($("ledCol")?$("ledCol").value:"#ff2a3c").map(x=>x/255);
+  if(fx==="respire"){const k=.45+.55*(.5+.5*Math.sin(t*2.2));c=c.map(x=>x*k);}
+  else if(fx==="rgb"){const h=(t*.08)%1;c=_hsv2rgb?_hsv2rgb(h,1,1):c;}
+  else if(fx==="l1"){const k=.5+.5*Math.sin(t*1.3);c=[1*k+.13*(1-k),.16*k+.83*(1-k),.24*k+.42*(1-k)];}
+  return c;}
 if(gl){
   P=prog(VS,FS);BG=prog(BGVS,BGFS);FL=prog(FLVS,FLFS);
   for(const n of['uProj','uView','uModel','tDiff','tBump','tEnv','hasBump','hasEnv','hasDiff','bumpK','reflK','emisK','flipN','camPos','lDir1','lCol1','lDir2','lCol2','amb','skyTop','skyBot','mode','floorY','fadeLen','fR','fC','baseCol','hl','hq','rimCol'])U[n]=gl.getUniformLocation(P,n);
   for(const n of['a','b','t','useTex','pulse','acc'])BU[n]=gl.getUniformLocation(BG,n);
-  for(const n of['uProj','uView','fCenter','fR','fCol','fAcc','rot','shK','ext'])FU[n]=gl.getUniformLocation(FL,n);
+  for(const n of['uProj','uView','fCenter','fR','fCol','fAcc','rot','shK','ext','fLed','pod'])FU[n]=gl.getUniformLocation(FL,n);
+  PD=prog(PDVS,PDFS);GLW=prog(FLVS,GLFS);for(const n of['uProj','uView','uC','uR','uH','uCam','uBase','uLed','uL1','uC1'])PDU[n]=gl.getUniformLocation(PD,n);for(const n of['uProj','uView','fCenter','fR','fLed','pod'])GLU[n]=gl.getUniformLocation(GLW,n);
+  {const v=[],ix=[],S=96;const ys=[0,.015,.05,.12,.155,.16,.3,.6,.955,.995,1];for(const y of ys)for(let j=0;j<=S;j++){const a=j/S*Math.PI*2;v.push(Math.cos(a),y,Math.sin(a));}
+   for(let k=0;k<ys.length-1;k++)for(let j=0;j<S;j++){const a=k*(S+1)+j,b=a+S+1;ix.push(a,b,a+1,a+1,b,b+1);}
+   pdVao=gl.createVertexArray();gl.bindVertexArray(pdVao);const pb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
+   const la=gl.getAttribLocation(PD,'aP');gl.enableVertexAttribArray(la);gl.vertexAttribPointer(la,3,gl.FLOAT,false,0,0);const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);pdN=ix.length;gl.bindVertexArray(null);}
   floorVao=gl.createVertexArray();gl.bindVertexArray(floorVao);
   const fb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,fb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
   const fl=gl.getAttribLocation(FL,'aXZ');gl.enableVertexAttribArray(fl);gl.vertexAttribPointer(fl,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null);
@@ -1951,7 +1983,17 @@ function frame(now){
       }else if(bgOn&&!window.CUTOUT&&eye[1]>fy+R*0.02){
         // 1) reflet de l'arme dans le sol
         gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
-        gl.uniform1i(U.mode,1);gl.uniform1f(U.floorY,fy);gl.uniform1f(U.fadeLen,R*0.7);gl.uniform1f(U.fR,fr);gl.uniform2f(U.fC,pc[0],pc[2]);
+        const podOn=!!(PD&&$("podOn")&&$("podOn").checked),POD=.64,ph=fr*.085,led=ledColor(now/1000);
+        if(podOn){const fcp=roomOn&&E.plate?E.plate:(BGP[envName]||BGP.studio).floor;
+          gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);gl.useProgram(GLW);   // halo des LED au sol
+          gl.uniformMatrix4fv(GLU.uProj,false,proj);gl.uniformMatrix4fv(GLU.uView,false,view);gl.uniform3f(GLU.fCenter,pc[0],fy-ph,pc[2]);gl.uniform1f(GLU.fR,fr*1.7);
+          gl.uniform3fv(GLU.fLed,led);gl.uniform1f(GLU.pod,POD/1.7);gl.bindVertexArray(floorVao);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+          gl.disable(gl.BLEND);gl.depthMask(true);gl.useProgram(PD);                                                       // paroi du socle
+          gl.uniformMatrix4fv(PDU.uProj,false,proj);gl.uniformMatrix4fv(PDU.uView,false,view);gl.uniform3f(PDU.uC,pc[0],fy,pc[2]);gl.uniform1f(PDU.uR,fr*POD);gl.uniform1f(PDU.uH,ph);
+          gl.uniform3fv(PDU.uCam,eye);gl.uniform3f(PDU.uBase,fcp[0]*1.15,fcp[1]*1.15,fcp[2]*1.15);gl.uniform3fv(PDU.uLed,led);gl.uniform3fv(PDU.uL1,rl(E.l1));gl.uniform3fv(PDU.uC1,E.c1);
+          gl.bindVertexArray(pdVao);gl.drawElements(gl.TRIANGLES,pdN,gl.UNSIGNED_SHORT,0);gl.bindVertexArray(null);gl.useProgram(P);}
+        gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
+        gl.uniform1i(U.mode,1);gl.uniform1f(U.floorY,fy);gl.uniform1f(U.fadeLen,podOn?Math.min(R*.7,ph*1.6):R*0.7);gl.uniform1f(U.fR,podOn?fr*POD/.95:fr);gl.uniform2f(U.fC,pc[0],pc[2]);
         gl.uniformMatrix4fv(U.uModel,false,mul4([1,0,0,0,0,-1,0,0,0,0,1,0,0,2*fy,0,1],model));
         if(!fluide()){drawMeshes(mul4([1,0,0,0,0,-1,0,0,0,0,1,0,0,2*fy,0,1],model),false,true);gl.uniform1f(U.hl,0);drawCharm([1,0,0,0,0,-1,0,0,0,0,1,0,0,2*fy,0,1],model,pose,now/1000);}
         // 2) présentoir + ombre douce
@@ -1960,7 +2002,7 @@ function frame(now){
         gl.uniform3f(FU.fCenter,pc[0],fy,pc[2]);gl.uniform1f(FU.fR,fr);
         const fc=roomOn&&E.plate?E.plate:(BGP[envName]||BGP.studio).floor,ac=hexRgb($('bgCol').value);
         gl.uniform3fv(FU.fCol,fc);gl.uniform3f(FU.fAcc,ac[0]/255,ac[1]/255,ac[2]/255);
-        gl.uniform1f(FU.rot,cam.auto);gl.uniform2fv(FU.ext,pose.ext);gl.uniform1f(FU.shK,0.75);
+        gl.uniform1f(FU.rot,cam.auto);gl.uniform2fv(FU.ext,pose.ext);gl.uniform1f(FU.shK,0.75);gl.uniform1f(FU.pod,podOn?POD:0);gl.uniform3fv(FU.fLed,led);
         gl.bindVertexArray(floorVao);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null);
         gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
         gl.useProgram(P);gl.uniformMatrix4fv(U.uModel,false,model);
@@ -3846,6 +3888,8 @@ const L1_THEMES={
 };
 function applyL1Theme(k){const t=L1_THEMES[k]||L1_THEMES.l1,r0=document.documentElement.style;r0.setProperty('--onAccent',(k==='or'||k==='cyan'||k==='matrix')?'#0b0c10':'#ffffff');const r=r0;for(const p in t)r.setProperty(p,t[p]);try{localStorage.setItem('l1theme',k);}catch(_){}}
 (function(){let k='l1';try{k=localStorage.getItem('l1theme')||'l1';if(!localStorage.getItem('l1theme_v110')){localStorage.setItem('l1theme_v110','1');if(k==='nuit')k='l1';}}catch(_){}if(!L1_THEMES[k])k='l1';if($('appTheme'))$('appTheme').value=k;applyL1Theme(k);})();
+try{const ls=localStorage;if(ls.getItem('l1podOn')==='0')$('podOn').checked=false;if(ls.getItem('l1ledCol'))$('ledCol').value=ls.getItem('l1ledCol');if(ls.getItem('l1ledFx'))$('ledFx').value=ls.getItem('l1ledFx');}catch(_){}
+for(const id of['podOn','ledCol','ledFx'])$(id).addEventListener('change',()=>{try{localStorage.setItem('l1'+id,id==='podOn'?($(id).checked?'1':'0'):$(id).value);}catch(_){}});
 if($('hq')){try{if(localStorage.getItem('l1hq')==='0')$('hq').checked=false;}catch(_){}$('hq').onchange=()=>{try{localStorage.setItem('l1hq',$('hq').checked?'1':'0');}catch(_){}};}
 if($('appTheme'))$('appTheme').onchange=()=>applyL1Theme($('appTheme').value);
 

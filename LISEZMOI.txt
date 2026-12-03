@@ -1,5 +1,12 @@
-L1 WEAPON STUDIO — VERSION 111 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 112 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 112 (socle LED)
+- Le rond sous l'arme devient un vrai socle en relief, eclaire par des
+  LED en dessous avec un halo lumineux au sol.
+- Onglet Decor : couleur des LED et effet (fixe, respiration,
+  arc-en-ciel, rouge/vert L1). Decoche "Socle en relief + LED" pour
+  retrouver l'ancien rond plat.
 
 NOUVEAU EN VERSION 111 (rendu 3D ameliore)
 - Nouveau "Rendu studio HD" (onglet Arme > Rendu, active par defaut) :
