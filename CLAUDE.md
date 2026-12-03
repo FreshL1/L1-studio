@@ -274,3 +274,15 @@ Rules:
 - **Dev** : `cargo build` (debug) n'a jamais de MAJ auto. Variables de test (debug
   uniquement) : `L1_DEV_NOLIC=1` (sans licence), `L1_FAKE_VERSION=90.0.0`
   (simuler une vieille version), lancer avec `--no-window` (port 47815).
+
+## 12. Licences : suivi et blocage à distance (v108+)
+
+- Chaque message Discord (export + « Licence activée ») contient le nom du client,
+  le n° de clé (6 hexa) et le code PC → repérer une clé utilisée sur plusieurs PC.
+- Bloquer une clé : `.\bloquer_cle.ps1 <n°>` (`-Debloquer` pour annuler) → modifie
+  `revoked.txt` à la racine, commit + push. L'appli le relit au lancement puis toutes
+  les 2 h (copie locale `cles_bloquees.txt` : hors ligne, la clé reste bloquée).
+- Lier une clé à un PC : remplir « Code PC » dans le générateur (le client le copie
+  depuis l'écran de licence).
+- Webhook : embarqué brouillé à la compilation depuis `config.json` local (gitignoré).
+  Grosses replaces : .zip, puis découpe en parties si > limite Discord.
