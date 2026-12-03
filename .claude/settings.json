@@ -1,0 +1,56 @@
+{
+    "hooks":  {
+                  "PreToolUse":  [
+                                     {
+                                         "matcher":  "Bash|Grep",
+                                         "hooks":  [
+                                                       {
+                                                           "type":  "command",
+                                                           "command":  "graphify hook-guard search",
+                                                           "timeout":  10
+                                                       }
+                                                   ]
+                                     },
+                                     {
+                                         "matcher":  "Read|Glob",
+                                         "hooks":  [
+                                                       {
+                                                           "type":  "command",
+                                                           "command":  "graphify hook-guard read",
+                                                           "timeout":  10
+                                                       }
+                                                   ]
+                                     }
+                                 ],
+                  "SessionStart":  [
+                                       {
+                                           "matcher":  "compact",
+                                           "hooks":  [
+                                                         {
+                                                             "type":  "command",
+                                                             "command":  "graphify hook-guard compact",
+                                                             "timeout":  10
+                                                         }
+                                                     ]
+                                       }
+                                   ]
+              },
+    "extraKnownMarketplaces":  {
+                                   "context-mode":  {
+                                                        "source":  {
+                                                                       "source":  "github",
+                                                                       "repo":  "mksglu/context-mode"
+                                                                   }
+                                                    },
+                                   "alexgreensh-token-optimizer":  {
+                                                                       "source":  {
+                                                                                      "source":  "github",
+                                                                                      "repo":  "alexgreensh/token-optimizer"
+                                                                                  }
+                                                                   }
+                               },
+    "enabledPlugins":  {
+                           "context-mode@context-mode":  true,
+                           "token-optimizer@alexgreensh-token-optimizer":  true
+                       }
+}

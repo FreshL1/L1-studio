@@ -1,0 +1,48 @@
+PROMPT DE DÉMARRAGE — à coller dans Claude Code au début d'une session
+=======================================================================
+
+Tu reprends le développement de « L1 Weapon Studio », une application de bureau
+locale (Python + un frontend HTML unique) qui sert à créer des replaces d'armes
+FiveM / GTA V (skins .rpf) pour la marque L1 (auteur : Fresh, Discord .gg/l1market).
+
+AVANT TOUTE CHOSE : lis le fichier CLAUDE.md à la racine. Il décrit l'architecture,
+le rôle de chaque fichier, le déroulé de l'app, les systèmes clés (styles de skin,
+mélangeur, peinture, décals, export, envoi Discord, autosave, mise à jour en 1 clic,
+thèmes d'interface), le workflow de dev/déploiement, et surtout les RÈGLES DE
+SÉCURITÉ.
+
+RÈGLES IMPORTANTES
+1) Parité aperçu ↔ export : toute logique de rendu existe en double — en JS dans
+   ui/studio.html (fonction themeCol, aperçu temps réel) ET en Python dans
+   engine/forge.py (theme_map / process, cuisson du .rpf). Si tu ajoutes ou
+   modifies un effet visuel, fais-le des DEUX côtés, sinon l'aperçu et le fichier
+   exporté divergent.
+2) Sécurité licence : le générateur de clés (clé privée, cle_privee.key, dossier
+   L1_Generateur_de_cles) est un projet SÉPARÉ et ne doit JAMAIS être inclus dans
+   l'app vendue ni dans un pack de mise à jour. Avant toute livraison, vérifie que
+   le paquet ne contient aucun fichier dont le nom contient cle_privee, generateur,
+   generator ou .key.
+3) Validation systématique : après une modif, valide le JS (extraire le plus gros
+   <script> de ui/studio.html puis `node --check`) et le Python
+   (`python3 -c "import ast; ast.parse(open('studio.py').read())"`, idem forge.py).
+4) Versionner : incrémente le numéro dans la balise <div class="bv">Version N …</div>
+   de ui/studio.html et ajoute un bloc de changelog en haut de LISEZMOI.txt.
+5) Ne touche pas au « Nom du fichier » d'export (il doit garder le nom d'origine
+   pour que le replace fonctionne en jeu).
+
+COMMENT TESTER (sans licence)
+- Copie le dossier ailleurs, patche _locked pour renvoyer False, fixe un port
+  (port = 8799), lance `python3 studio.py --no-window`, puis teste avec curl /
+  un navigateur. L'overlay d'accueil/tuto se neutralise avec localStorage
+  l1tuto_done=1.
+
+MISES À JOUR POUR LES CLIENTS
+- Format préféré : un fichier .l1up (zip à plat : studio.py, ui/studio.html,
+  engine/forge.py, LISEZMOI.txt) que le client applique via le bouton « 🔄 MAJ »
+  dans l'app (endpoint /api/apply-update). Ne mets JAMAIS config.json dans un
+  .l1up (ça écraserait le webhook Discord local du client).
+
+PREMIÈRE TÂCHE
+- Commence par me confirmer que tu as lu CLAUDE.md, puis donne-moi un résumé de
+  l'architecture en 5 lignes et propose 3 améliorations concrètes avec leur niveau
+  de risque. N'écris aucun code tant que je n'ai pas validé la direction.

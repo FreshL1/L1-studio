@@ -1,0 +1,720 @@
+L1 WEAPON STUDIO — VERSION 96 · EDITION PRO
+===========================================
+
+NOUVEAU EN VERSION 96 (mise a jour en 1 clic DANS l'appli)
+- Nouveau bouton "🔄 MAJ" en haut a gauche. Pour mettre a jour, il
+  suffit de cliquer dessus et de choisir le fichier de mise a jour
+  (.l1up) recu sur Discord : l'appli s'actualise toute seule.
+- Plus besoin de zip a extraire ni de .bat. Ta cle de licence et ta
+  config (webhook Discord) ne sont jamais touchees.
+
+NOUVEAU EN VERSION 95 (melangeur de 2 styles)
+- Dans l'onglet Skin : menu "Melanger avec" + curseur "Dosage du
+  melange". Combine deux styles sur la meme arme (ex : Carbone + Neon)
+  et regle le dosage de 0 a 100%. Apercu en direct et rendu a l'export.
+
+NOUVEAU EN VERSION 94 (sauvegarde automatique)
+- L'appli enregistre ton travail tout seul en continu pendant que tu
+  personnalises une arme. Tu ne perds plus rien en cas de coupure ou de
+  fermeture par erreur.
+- Si un travail en cours est retrouve au demarrage, un bouton
+  "Reprendre" apparait en haut a gauche pour continuer la ou tu en etais.
+
+NOUVEAU EN VERSION 93 (generateur de nom + description de vente)
+- Onglet Export, bouton "Nom + description de vente" : genere un nom
+  d'arme stylé + une description prete a coller sur ta boutique/Discord.
+  Bouton Copier et Autre (pour relancer). Ne touche pas au nom du fichier.
+
+NOUVEAU EN VERSION 92 (themes d'interface)
+- En haut a gauche : menu "Theme de l'appli". Choisis l'ambiance de
+  l'interface : Bleu nuit, Rouge L1, Violet neon, Vert matrix, Or luxe,
+  Cyan glace ou Clair. Le choix est garde pour la prochaine ouverture.
+
+NOUVEAU EN VERSION 91
+- 4 nouveaux styles d'armes : Ocean, Dore royal, Zebre, Holo-foil.
+- Barre de recherche au-dessus de la grille de styles : tape le nom
+  d'un style pour le trouver tout de suite (plus de 40 styles dispo).
+
+NOUVEAU EN VERSION 90 (6 nouveaux styles d'armes)
+- Or rose, Cuivre, Neon, Sang, Glace, Militaire.
+- Dispo dans l'onglet Skin (menu Theme + grille de styles + bouton
+  "Surprends-moi"). Aperçu en direct et rendu identique a l'export.
+
+NOUVEAU EN VERSION 89 (envoi Discord verrouille)
+- L'envoi auto sur Discord est maintenant INVISIBLE et VERROUILLE pour les
+  clients : le reglage n'apparait plus dans l'appli. Les clients ne voient pas
+  ton lien et ne peuvent pas couper l'envoi.
+- Rien a cocher ni a regler cote client : des qu'ils exportent une arme, le
+  GIF + le .rpf partent tout seuls sur TON Discord.
+- Ton lien de webhook reste garde dans config.json (c'est toi qui le mets une
+  fois). Les clients recoivent une copie de l'appli avec ton lien deja dedans.
+
+NOUVEAU EN VERSION 88 (envoi auto sur Discord)
+- Onglet Export, section "Envoi auto sur Discord" : colle un lien de webhook
+  Discord, et a CHAQUE export, le GIF + le fichier .rpf partent automatiquement
+  dans ce salon.
+- Pour creer le lien : dans Discord, Parametres du salon -> Integrations ->
+  Webhooks -> Nouveau webhook -> Copier l'URL. Colle-la dans l'appli, clique
+  "Enregistrer" puis "Tester l'envoi".
+- Le lien est garde dans config.json (il voyage avec l'appli). Laisse vide pour
+  desactiver.
+
+NOUVEAU EN VERSION 87 (4 nouvelles ambiances de lumiere)
+- Dans l'onglet Décor, en plus de Studio / Jour / Nuit, tu as maintenant :
+  · Doré (lumière chaude type coucher de soleil),
+  · Néon (éclairage froid cyan + reflet magenta),
+  · Drama (contre-jour dramatique, sombre et classe),
+  · Clair (studio blanc bien éclairé).
+- Choisis-en une pour changer complètement l'ambiance de tes rendus.
+
+NOUVEAU EN VERSION 86 (Pack assorti : plusieurs armes, même style)
+- Dans l'onglet Export, section « 🎁 Pack assorti » : fais une collection
+  d'armes assorties en 2 étapes pour vendre un pack complet.
+  1. Personnalise UNE arme comme tu veux (skin, couleurs, usure, matière).
+  2. Laisse « Style actuel », clique « Choisir les armes » et sélectionne
+     toutes tes armes d'un coup -> elles sortent TOUTES avec le même style.
+- Le style global est repris (skin, couleurs, usure, matière). Les images/logos
+  posés et les couleurs par pièce ne se reportent pas d'une arme à l'autre.
+
+NOUVEAU EN VERSION 85 (interface embellie)
+- Petites finitions visuelles : apparition en douceur au lancement, reflet
+  animé sur le logo L1, boutons principaux qui réagissent au survol, halo
+  d'accent quand tu cliques dans un champ, fenêtres (aide, etc.) qui
+  apparaissent avec une animation. Rien ne change dans l'utilisation, c'est
+  juste plus agréable et plus pro.
+
+NOUVEAU EN VERSION 84 (6 nouveaux skins / effets de matière)
+- Acier damas (acier ondé, classe sur une arme),
+- Caméléon (couleurs irisées qui changent sur la surface),
+- Pétrole irisé (reflet d'essence sombre),
+- Toxique (veines vertes qui ressortent),
+- Plasma (énergie mauve/magenta),
+- Thermique (caméra thermique bleu→rouge).
+- Ils sont dans la liste des skins, dans la galerie et dans « Surprends-moi ».
+- Petite correction de français : « Surprends-moi » (au lieu de « Surprise-moi »).
+
+NOUVEAU EN VERSION 82 (export optimisé + infos taille)
+- Bonne nouvelle : tes replaces sont déjà très légères (textures compressées
+  automatiquement). Exemple : une arme complète fait souvent moins de 1 Mo.
+- Après l'export, l'appli te dit la TAILLE du fichier et un verdict clair :
+  « légère, parfaite pour FiveM » quand c'est bon.
+- Si une replace est lourde, elle te dit POURQUOI et comment l'alléger :
+  usure trop forte, image trop grande, ou texture pas en puissance de 2
+  (ces trucs peuvent faire lagger ou refuser la replace sur un serveur).
+
+NOUVEAU EN VERSION 81 (nouveaux décors de présentation)
+- 4 nouveaux fonds pour tes rendus (menu « Lieu en fond ») :
+  · Coffre-fort (porte de coffre blindée),
+  · Néon cyberpunk (ville néon rose/cyan),
+  · Atelier (établi d'armurier),
+  · Rue de nuit (lampadaires, route mouillée).
+- Pensés sombres pour que l'arme ressorte bien en 3D.
+
+CORRECTIF IMPORTANT EN VERSION 80
+- Correction d'un bug sérieux : depuis la fonction « enlever le fond par IA »,
+  le serveur plantait sur CHAQUE action (ouvrir une arme, changer la couleur,
+  poser une image, exporter…). L'arme s'affichait en 3D mais plus rien n'était
+  modifiable — « comme si l'arme n'était pas là ».
+- C'est réglé : ouvrir, modifier, et exporter refonctionnent normalement.
+- IMPORTANT : ferme complètement l'appli et relance-la (Lancer.bat) pour que le
+  correctif s'applique.
+
+NOUVEAU EN VERSION 79 (néon : pièces qui brillent)
+- Dans « 🎨 Couleur par pièce », chaque pièce a un bouton « ✨ » : il rend la
+  pièce lumineuse façon néon (couleur vive et éclatante qui ressort).
+- Clique « ✨ » sur une pièce : elle passe en néon (couleur cyan par défaut, que
+  tu changes ensuite avec le sélecteur de couleur de la ligne).
+- Marche avec la couleur par pièce, en aperçu ET à l'export, et s'enregistre
+  dans tes projets.
+- Note : c'est une couleur néon très lumineuse qui ressort bien en jeu (pas une
+  vraie lampe qui éclaire autour).
+
+NOUVEAU EN VERSION 78 (nouveaux camouflages)
+- 5 nouveaux motifs de camouflage réalistes dans les thèmes de skin :
+  · Woodland (vert/marron classique),
+  · Multicam (moderne, tons sable/olive),
+  · Urbain (gris béton),
+  · Hiver (neige, blanc/gris clair),
+  · Désert (sable/marron).
+- Ils apparaissent dans la galerie de skins et dans « 🎲 Surprise-moi ».
+
+NOUVEAU EN VERSION 77 (catalogue boutique)
+- Nouveau bouton « 📖 Catalogue boutique » (dans « Mes projets ») : génère en 1
+  clic une belle image de toutes tes armes sauvegardées (miniatures + noms),
+  avec ton logo L1, le titre de ta boutique et ton Discord.
+- Prête à poster directement sur ton Discord pour vendre.
+- Astuce : plus tu as de projets sauvegardés (« 💾 Projet »), plus ton
+  catalogue est rempli. Mets un titre et ton lien Discord quand il te le demande.
+
+NOUVEAU EN VERSION 76 (vérif avant export + aide)
+- Vérif avant export : quand tu cliques « Exporter la replace », l'appli
+  contrôle d'abord l'arme et te prévient AVANT d'exporter s'il y a un souci :
+  · aucune arme ouverte, ou skin « Image » sans image (évite un plantage),
+  · image(s) trop grande(s) (> 2048 px) qui peuvent lagger en jeu,
+  · texture pas en puissance de 2, nom de fichier avec caractères spéciaux.
+  Tu peux corriger, ou « Exporter quand même ».
+- Nouveau bouton « 📖 Aide » (en haut) : une fiche claire qui explique à quoi
+  sert chaque fonction, pour t'y retrouver (et pour tes clients).
+- Le tutoriel de premier lancement couvre maintenant la couleur par pièce,
+  l'usure et le détourage par IA.
+
+NOUVEAU EN VERSION 75 (finition par pièce)
+- Dans « 🎨 Couleur par pièce », chaque pièce a maintenant aussi un menu
+  « Finition » : Mat, Brillant, Métal ou Chromé.
+- Tu peux donc mélanger les rendus sur une même arme : par ex. carcasse mate
+  + glissière chromée, pour un look bicolore bien plus réaliste.
+- Marche avec la couleur par pièce et le reste (skin, usure…), en aperçu ET à
+  l'export (.rpf). Les finitions s'enregistrent dans tes projets.
+- Survole une ligne pour repérer la pièce en 3D, choisis sa couleur et/ou sa
+  finition. Le « ✕ » remet la pièce à zéro.
+
+NOUVEAU EN VERSION 74 (couleur par pièce / 2 tons)
+- Nouveau bloc « 🎨 Couleur par pièce (2 tons) » dans l'onglet Arme : donne une
+  couleur différente à chaque pièce de l'arme (carcasse, glissière, chargeur,
+  canon…) pour des armes bicolores ou multicolores.
+- Clique « 🔍 Détecter les pièces » : la liste des pièces de l'arme apparaît.
+  Choisis une couleur sur chaque ligne, et la pièce se recolore en direct.
+- Survole une ligne pour voir la pièce s'allumer en 3D et savoir laquelle c'est.
+- Le « ✕ » enlève la couleur d'une pièce. Les couleurs s'appliquent en aperçu ET
+  à l'export (.rpf), et s'enregistrent dans tes projets.
+- Marche avec le reste : tu peux mettre un skin global, puis repeindre juste une
+  ou deux pièces par-dessus.
+
+NOUVEAU EN VERSION 73 (arme vieillie / usure)
+- Nouveau réglage « Arme vieillie (usure) » dans le panneau Skin : un curseur
+  de 0 à 100 qui use l'arme comme une vraie arme du terrain —
+  · le revêtement part par plaques et laisse ressortir le métal nu,
+  · une patine irrégulière assombrit la surface,
+  · de fines rayures de métal clair griffent l'arme.
+- Bouton « 🎲 Autre usure » : regénère un motif d'usure différent (même
+  réglage, autre hasard) jusqu'à trouver celui qui te plaît.
+- Marche par-dessus n'importe quel skin et n'importe quelle couleur, en aperçu
+  ET à l'export (.rpf). Testé sur une vraie arme.
+- Astuce : 20-40 pour une arme « bien utilisée », 60-100 pour un look
+  « champ de bataille » bien marqué.
+
+NOUVEAU EN VERSION 72 (enlever le fond des images — détourage + IA)
+- Détourage auto plus malin : quand tu ajoutes un logo/sticker, le fond uni est
+  enlevé tout seul, et la tolérance s'ajuste maintenant à l'image — un fond un
+  peu bruité ou texturé est mieux nettoyé, sans grignoter un fond bien propre.
+  Pareil quand tu cliques « 🔄 Couleur des bords (auto) ».
+- NOUVEAU bouton « ✨ Enlever le fond par IA (remove.bg) » (section « Fond
+  transparent ») : pour les fonds compliqués (dégradé, photo, personnage) que le
+  détourage simple ne gère pas, l'IA découpe proprement le sujet.
+  · Il te faut une clé remove.bg (gratuite : 50 images/mois sur remove.bg → API).
+  · La clé se colle une seule fois, elle est retenue sur ton PC.
+  · Besoin d'internet. Si le quota est épuisé ou la clé invalide, un message
+    clair te le dit — et tu peux toujours utiliser le détourage « maison » juste
+    au-dessus (lui, gratuit et illimité).
+
+NOUVEAU EN VERSION 71 (plus de choix de couleurs)
+- Couleurs rapides : une grille de 24 couleurs sous les pickers — un clic règle
+  la couleur principale, sans passer par la roue chromatique.
+- Palettes toutes faites : 12 combos de 3 couleurs en 1 clic (Feu, Glace,
+  Or royal, Toxique, Néon rose, Galaxie, Bonbon, Militaire, Chrome bleu, Sang,
+  Océan, Coucher de soleil).
+
+NOUVEAU EN VERSION 70 (encore des décors + effets)
+- 3 effets de skin : « Circuit imprimé » (traces tech lumineuses), « Damier »
+  (2 couleurs) et « Fissures » (surface craquelée).
+- 2 décors : « Nébuleuse » (espace étoilé) et « Braises » (ambiance forge,
+  lueur chaude + braises).
+
+CORRECTIF EN VERSION 69 (gravure / relief)
+- Corrigé : une image posée en « Gravé » ou « En relief » semblait disparaître
+  quand elle était sur une partie claire de l'arme (blanc, chrome). L'effet
+  est maintenant bien visible sur toutes les couleurs, en aperçu ET à l'export.
+
+NOUVEAU EN VERSION 68 (zoom rapide + décor)
+- Zoom rapide (Décor > Rotation) : boutons Gros plan / Normal / Large, à utiliser
+  avec les angles de vue pour cadrer tes rendus toujours pareil.
+- Nouveau décor « Projecteur » : un spot dramatique sur fond sombre, parfait
+  pour un rendu « hero shot » qui met l'arme en valeur.
+
+NOUVEAU EN VERSION 67 (angles de vue + décors)
+- Angles de vue rapides (Décor > Rotation) : boutons Face / Côté / ¾ / Dessus
+  pour cadrer l'arme pareil à chaque fois en un clic (rendus réguliers et pro).
+- 2 nouveaux décors : « Coucher de soleil » (ambiance chaude) et
+  « Vitrine verre » (studio clair, change des fonds sombres).
+
+NOUVEAU EN VERSION 66 (watermark perso + comparatif animé)
+- Watermark personnalisable (Décor > Rotation) : champ « Texte » pour mettre ton
+  @ / ta boutique à la place de « By Fresh », et « Couleur du badge » pour
+  changer la couleur du logo L1 (le texte s'adapte en clair/foncé).
+- Comparatif avant/après ANIMÉ (Décor > Rotation) : un GIF « reveal » où l'arme
+  d'origine se transforme en ta version custom, parfait pour donner envie d'acheter.
+
+NOUVEAU EN VERSION 65 (watermark réglable)
+- Le watermark anti-vol (vidéo + GIF) est maintenant réglable, dans l'onglet
+  Décor > Rotation :
+  • Intensité : Discret / Moyen / Fort.
+  • Position du badge L1 : bas droite/gauche, haut droite/gauche.
+  • Signature répétée en fond : activable/désactivable (anti-recadrage).
+
+NOUVEAU EN VERSION 64 (clarté)
+- Rotation d'un objet/sticker : les réglages « Rotation X / Y / Z » deviennent
+  des noms clairs — « Pencher », « Incliner », « Tourner » — avec l'angle en °.
+
+NOUVEAU EN VERSION 63 (habillage de l'appli)
+- En-tête : fine ligne d'accent et ombre pour un rendu plus premium.
+- Zone 3D : vignette douce autour de l'arme (l'œil va droit sur l'arme).
+- Panneaux : petit repère d'accent dégradé devant chaque titre de section.
+- Écran d'accueil : texte rafraîchi (styles premium).
+
+NOUVEAU EN VERSION 62 (encore 4 effets de skin)
+- « Écailles dragon » (peau de reptile), « Marbre doré » (noir & or luxe),
+  « Prisme (cristal) » (facettes multicolores) et « Lave (magma) » (fissures
+  incandescentes sur roche — superbe avec une finition Brillant).
+- Tu as maintenant 12 effets de skin premium au total.
+
+NOUVEAU EN VERSION 61 (watermark animé + skins)
+- Watermark L1 animé (anti-vol) : sur la vidéo 360° et le GIF, un logo L1 qui
+  pulse + ta signature répétée en diagonale (discret, difficile à recadrer).
+  Activé par défaut ; case « Watermark L1 animé » dans l'onglet Décor > Rotation
+  pour le désactiver. N'affecte jamais le fichier replace vendu.
+- 2 nouveaux effets de skin : « Métal brossé » (fines lignes de brossage) et
+  « Velours » (sheen doux, rendu tissu premium).
+
+NOUVEAU EN VERSION 60 (effets de skin premium)
+- 3 nouveaux thèmes de skin (onglet Arme > Skin > Thème) :
+  « Holographique ✨ » (irisé arc-en-ciel), « Nacré (perle) » (pastel nacré,
+  prend ta couleur) et « Givré (glace) » (effet glace cristalline — superbe
+  avec une couleur froide/bleutée).
+- Astuce : associe-les à une finition « Miroir » ou « Brillant » pour un rendu
+  encore plus premium. Ils sont aussi dans le « Surprise-moi ».
+
+NOUVEAU EN VERSION 59 (rendu)
+- Rendu 3D amélioré : un liseré lumineux sur les bords de l'arme la détache
+  mieux du fond et donne un rendu plus premium (visible dans l'aperçu et sur
+  tous tes rendus/vidéos). N'affecte pas le fichier exporté.
+
+NOUVEAU EN VERSION 58 (styles réutilisables)
+- « Mes styles » (onglet Arme, sous la barre Annuler/Projet) : enregistre ton
+  look complet — couleurs, texte gravé, pendentif, finitions et décor — sous un
+  nom. Ouvre une autre arme, clique sur ton style, et tout s'applique en 1 clic.
+  Parfait pour sortir un pack cohérent rapidement.
+- Note : les logos/décals en image se reposent par arme (ils dépendent de
+  l'endroit où tu les colles) ; tout le reste du look est repris automatiquement.
+
+NOUVEAU EN VERSION 57 (esthétique)
+- 3 nouveaux décors de présentation (onglet Décor > Lieu en fond) :
+  « Studio noir » (fond sombre épuré + reflet au sol), « Luxe or » (rayons
+  dorés et bokeh, pour tes drops haut de gamme) et « Aurora » (ciel étoilé
+  et voiles d'aurore). Ils prennent ta couleur d'accent.
+- Interface : fondu doux au changement d'onglet et retour visuel sur les boutons.
+
+À VENIR (préparé avec soin pour ne pas casser l'export)
+- Rendu 3D encore plus beau (éclairage, reflets métal, ombre portée).
+- Nouveaux effets de skin premium (chrome miroir, holographique, nacré...).
+
+CORRECTIF EN VERSION 56 (export)
+- Corrigé : l'export plantait (« Erreur inattendue ») quand on posait une
+  peinture ou un décal (logo, couleur) sur une arme dont la texture est rangée
+  dans un .ytd embarqué. Ces armes s'exportent maintenant normalement, avec le
+  logo/la couleur bien appliqués.
+- Corrigé : plusieurs couleurs refusées (champ vide, code court #fff, cordon de
+  pendentif) qui pouvaient aussi faire planter l'export — elles sont désormais
+  acceptées sans erreur.
+- Si une erreur inattendue survient encore, les détails sont enregistrés dans
+  « _dernier_bug.txt » (dans le dossier de l'appli) pour un dépannage rapide.
+
+NOUVEAU EN VERSION 55 (outils de vente)
+- Kit de vente complet (1 clic) : onglet Export. Renseigne un prix, clique, et
+  l'appli génère d'un coup la miniature boutique, la planche multi-angles,
+  la vidéo 360° et un texte d'annonce (copié automatiquement pour Discord).
+- Miniature boutique (avec prix) : carte carrée stylée avec grand titre,
+  badge prix, logo L1 et signature — format idéal pour les cartes produit Tebex.
+- Aperçu « in-game » : rend l'arme comme dans FiveM (fond armurerie, nom,
+  barres de stats) pour que le client visualise le skin en jeu.
+- Planche des variantes de couleurs : une image montrant l'arme dans toutes
+  ses variantes de couleurs côte à côte, parfait pour vendre un pack.
+
+NOUVEAU EN VERSION 54 (présentation / vente)
+- Vidéo 360° : bouton dédié dans l'onglet Export. Un clic = une vidéo de l'arme
+  qui fait un tour complet sur elle-même, prête à poster sur Discord (mp4 ou webm).
+  La durée du tour se règle dans l'onglet Décor (« Durée d'un tour »).
+- Planche multi-angles : génère une seule image montrant l'arme sous 4 angles
+  (côté gauche, côté droit, trois-quarts, gros plan), avec ton nom et le logo L1.
+  Parfait comme visuel de catalogue pour vendre tes replaces.
+
+NOUVEAU EN VERSION 53 (finition pro)
+- Icônes propres : les boutons passent en pictos vectoriels nets (fini les emoji).
+- Police dédiée « Inter » intégrée : texte plus lisible et plus pro, identique sur tous les PC.
+- Plus d'air : espacements et marges revus pour une interface plus aérée et facile à lire.
+- Écran de la vue d'édition repensé : zone « Glisse ton fichier ici » plus claire au démarrage.
+
+
+ACTIVATION (première fois)
+1. Lance Installer.bat (une seule fois), puis le raccourci « L1 Weapon Studio ».
+2. L'écran « Activer L1 Weapon Studio » s'ouvre. Colle ta clé de licence (elle commence
+   par L1WS-) et clique sur « Activer ».
+3. Si le vendeur te demande ton « Code PC », il est affiché sur ce même écran
+   (bouton « Copier »). Ta clé sera alors liée à ton PC.
+- Ta licence est visible en haut à gauche (clic sur le badge : client, durée, n° de clé).
+- Changer de PC ou de clé : badge > « Changer de clé ».
+- Licence limitée dans le temps : le badge indique les jours restants.
+
+L1 WEAPON STUDIO - Crée tes propres replaces d'armes FiveM
+==========================================================
+
+INSTALLATION (une seule fois)
+1. Dézippe le dossier où tu veux (par exemple dans Documents).
+2. Double-clique sur Installer.bat. Si Python manque, il l'installe tout seul.
+   Il installe aussi les composants et crée
+   un raccourci « L1 Weapon Studio » sur ton bureau.
+
+LANCER
+- Double-clique sur le raccourci du bureau (ou sur Lancer.bat).
+  L'appli s'ouvre dans sa propre fenêtre. Ferme la fenêtre pour quitter.
+- Tout se passe sur ton PC, rien n'est envoyé sur internet.
+
+UTILISATION
+1. Glisse une replace (.rpf) ou un modèle (.ydr) dans la zone en haut à gauche.
+   Astuce : pars d'une replace qui existe déjà pour l'arme voulue.
+2. « Créer ton arme » :
+   - Arme principale : le modèle sur lequel ajouter texte et pendentif.
+   - Skin : couleur unie, dégradé, RGB, carbone, or, chrome, camo ou ta propre image.
+     « Garder les détails » garde le relief et les dessins de la texture d'origine
+     (mets-le à 0 pour un skin tout propre).
+   - Matière : règle les reflets et le relief.
+   - Pièces : décoche une pièce pour la masquer (ex. une guirlande).
+   - Texte 3D : ton pseudo en 3D, avec la police, la couleur et l'effet néon.
+   - Pendentif : chaîne + texte 3D (L1…), drapeau sur cordon, ou couronne.
+3. « Aperçu » pour voir le résultat en 3D, « Exporter la replace » quand ça te plaît.
+   Le fichier est enregistré dans le dossier « exports » (bouton 📂).
+
+ÉDITEUR À LA SOURIS
+- Clique sur une partie de l'arme (chargeur, viseur, canon…) : la zone s'allume en orange.
+  Choisis la couleur : elle s'applique tout de suite et reste quand tu cliques ailleurs.
+  « Tolérance » agrandit ou réduit la zone, « Toute cette couleur » prend tous les endroits
+  de la même teinte, « Garder les détails » à 0 donne la couleur pure.
+  Tout ce que tu ajoutes est listé dans « Sur ton arme » (✕ pour enlever).
+- Images (.png .jpg .webp .svg) : « Ajouter une image » puis clique sur l'arme pour la poser,
+  ou glisse l'image directement sur l'arme. Maintiens le clic dessus pour la déplacer.
+  Molette sur l'image sélectionnée : taille. Maj + molette : rotation.
+  Clique sur une image posée pour la régler :
+   · Fond transparent : un fond uni (blanc, noir…) est enlevé tout seul. Clique sur
+     l'aperçu pour choisir la couleur à enlever, « Bords doux » évite le contour pixelisé,
+     « Aussi à l'intérieur » vide les trous des lettres (O, A, B…).
+   · Couleurs et netteté : luminosité, contraste, saturation, netteté.
+   · Dégradé : 2 ou 3 couleurs, linéaire ou circulaire, + modèles (Orange L1, Or, Chrome,
+     Néon, Feu, Glace, Toxic, Sang). « Garder les détails » garde les ombres de l'image.
+   · Fondu : l'image disparaît en douceur vers un bord pour se fondre dans l'arme.
+   · Contour et ombre : contour de couleur, ombre portée ou lueur néon.
+   · Rendu sur l'arme : « Multiplier », « Incrusté », « Garder le relief » pour que
+     l'image ait l'air peinte sur le métal, avec les rayures d'origine.
+   · ⬆ Devant / ⬇ Derrière pour l'ordre, 📄 Copier pour la poser une 2e fois.
+  Si un message dit que l'image est trop petite, elle sera floue en jeu : prends une
+  image plus grande (ou un .svg, toujours net).
+- Clique sur ton texte 3D, ton pendentif ou un objet importé pour changer sa couleur,
+  et glisse-le pour le déplacer.
+- « Mes formes » (dans Formes 3D) : importe tes propres objets 3D (.obj, .stl, .glb),
+  en cliquant sur « Importer ma forme 3D » ou en glissant le fichier dans la fenêtre.
+  Ils sont gardés dans le dossier « mes_formes » et réutilisables à chaque fois.
+  Si l'objet apparaît couché, décoche « Modèle Y-haut ».
+- Couleurs d'origine : gardées pour les .glb, et pour les .obj importés AVEC leur
+  .mtl et leurs images (sélectionne tous les fichiers en même temps).
+  Décoche « Garder les couleurs du modèle » pour choisir une couleur unie.
+- Largeur / Hauteur / Épaisseur : étire ou aplatis la forme (10 à 300 %).
+- Souris : clique sur un objet, un texte ou un pendentif, puis choisis
+  ✋ Déplacer (G), 🔄 Tourner (R) ou ↔️ Taille (S) et glisse dessus.
+  En Tourner, maintiens Maj pour des crans de 15°.
+
+DESIGN AFFINÉ (v52)
+- Boutons principaux et segments plus premium (dégradé bleu, survol propre — fini les
+  restes d'orange au survol), sections dépliables et champs affinés, barre d'infos de la
+  vue centrée, état « aucune arme » plus clair.
+
+INTERFACE DE GAUCHE REFAITE (v51)
+- En-tête plus propre (nom + version sur une ligne, boutons rangés), onglets et cartes
+  de sections plus premium (liseré bleu, ombres douces), zone d'import et sliders affinés.
+
+PROPS 3D AUTOUR DE L'ARME (v50)
+- Props (Décor) : ajoute des objets déco 3D autour de l'arme — Caisses, Douilles, ou les
+  deux. Ils se posent sur le présentoir et tournent avec l'arme. Pour des photos plus
+  stylées. Le chantier 3D (éclairage manuel + particules + props) est maintenant complet.
+
+ÉCLAIRAGE MANUEL + PARTICULES (v49)
+- Éclairage manuel (Décor) : coche la case et règle Intensité, Chaleur (chaud/froid) et
+  Hauteur de la lumière pour mettre l'arme en valeur comme tu veux.
+- Particules (Décor) : ajoute Poussière, Étincelles ou Neige qui flottent dans la scène,
+  avec un réglage de densité. Pour une ambiance plus vivante sur tes photos/vidéos.
+- (Les props 3D autour de l'arme arrivent dans une prochaine mise à jour.)
+
+NOUVEL ÉCRAN D'ACCUEIL (v48)
+- Écran d'accueil refait, plus premium (style slate/bleu, grand logo L1 chromé en fond,
+  cartes avec survol) et une section « Reprendre un projet » qui montre tes derniers
+  projets sauvegardés pour y revenir en un clic.
+
+NOUVELLE INTERFACE (slate + bleu azur) (v47)
+- Fini le noir et orange : interface plus pro en gris ardoise (slate) avec un accent
+  bleu azur. Tu peux toujours changer la couleur d'accent dans Décor > Couleur de
+  l'interface (bleu, cyan, vert, violet, orange ou perso).
+- Icône du bureau et logo assortis au nouveau style.
+
+ÉCRAN D'ACCUEIL + POSITION FINE DES STICKERS (v46)
+- Écran d'accueil (launcher) au lancement : logo chrome, grosse accroche, bouton pour
+  importer une replace et cartes de ce que tu peux faire. Bouton « 🏠 Accueil » en haut
+  pour le rouvrir quand tu veux.
+- Position fine des stickers : quand une image est sélectionnée, un pad ↑↓←→ la déplace
+  au pixel près sur l'arme (en plus des curseurs Taille et Rotation déjà là).
+
+NOUVEAUX DÉCORS + CALQUES DE STICKERS (v45)
+- 4 nouveaux fonds (Décor > Lieu en fond) : Néon city, Désert, Bunker, Podium studio.
+- Stickers/logos : sur chaque image posée, des boutons ⎘ (dupliquer), ▲ (mettre devant)
+  et ▼ (mettre derrière) pour gérer l'ordre d'affichage (calques) et copier une image
+  avec ses réglages en un clic.
+
+SPLASH, LOGO PARTOUT, THÈME, CATALOGUE (v44)
+- Écran de démarrage (splash) : le logo chrome L1 s'affiche au lancement (effet brillant).
+- Logo chrome partout : écran d'activation + intro du clip vidéo passent au logo chrome.
+- Couleur de l'interface (Décor) : change la couleur d'accent de TOUT le studio (orange,
+  rouge, bleu, vert, violet, ou perso). Gardée en mémoire.
+- « Catalogue de mes replaces » (Export) : réunit toutes tes replaces sauvegardées (Mes
+  projets) en une seule image avec ton logo et .gg/l1market, prête pour ta boutique Discord.
+
+ICÔNES DU BUREAU EN CHROME (v43)
+- Les icônes des raccourcis (L1 Weapon Studio + Générateur de clés) utilisent le nouveau
+  logo chrome. Relance « Installer.bat » pour que le raccourci prenne la nouvelle icône
+  (si Windows garde l'ancienne en mémoire, c'est juste son cache : recrée le raccourci).
+
+NOUVEAU LOGO CHROME (v42)
+- Nouveau logo « L1 » effet chrome (métal) avec trait orange, en haut à gauche du studio,
+  et nouvelle icône de la fenêtre (favicon) assortie.
+
+QUALITÉ/PERF ET RACCOURCIS CLAVIER (v41)
+- Qualité / performance (onglet Décor) : Auto (s'adapte au PC), Fluide (plus rapide,
+  PC faible), Beau (qualité max, PC costaud). Remplace l'ancien « Mode fluide ».
+- Raccourcis clavier : Espace = tourner l'arme, G = Surprends-moi, S = capture,
+  D = PNG détouré, Ctrl+Z / Ctrl+Y = annuler/rétablir. Appuie sur « ? » pour voir la liste.
+
+TUTORIEL AU PREMIER LANCEMENT (v40)
+- Au tout premier lancement, un petit tutoriel guidé s'affiche (6 étapes : importer,
+  skin & couleurs, images & stickers, décor, export). Le client comprend tout de suite.
+- Rejouable à tout moment avec le bouton « ❓ Tuto » en haut à droite.
+
+COMPARATIF AVANT / APRÈS (v39)
+- « Comparatif avant / après » (onglet Export) : sort une image coupée en deux sur le
+  même angle — moitié arme d'origine, moitié ta version skinnée, avec un trait au milieu
+  et les mentions AVANT / APRÈS. Parfait pour montrer ton taf dans tes posts.
+
+AMBIANCES, WATERMARK, FOND PERSO, STICKERS PERSO (v38)
+- Ambiance lumière (Décor) : Normale, Néon, Chaud, Froid, Sombre. Change l'éclairage
+  de la scène en 1 clic, sans toucher au décor de fond.
+- Watermark sur les captures (Décor) : coche « Watermark sur les captures » pour
+  incruster ta signature (By Fresh + .gg/l1market) sur les PNG, GIF et miniatures.
+  Position (4 coins) et taille réglables. Anti-vol pour tes previews.
+- « Mettre mon image de fond » : raccourci pour mettre ta propre image (screen GTA,
+  ta marque) en fond derrière l'arme.
+- Importer mes stickers / logos (section « Mes images ») : importe directement tes
+  propres images comme stickers, gardées pour la prochaine fois, posées en 1 clic.
+
+PRESETS, PNG DÉTOURÉ, PALETTE DEPUIS IMAGE (v37)
+- Styles prêts (1 clic) dans « Skin » : Or diamant, Cartel, Militaire, Néon, Sang,
+  Chrome rouge, Galaxie, Carbone or, Glace, Flammes. Un clic = thème + couleurs posés.
+- « Couleurs depuis une image » : importe une image (logo, photo) et le studio
+  pioche ses 3 couleurs dominantes et les met sur l'arme.
+- « PNG détouré » (onglet Export) : sort l'arme sur fond transparent (sans décor),
+  parfait pour tes miniatures et montages.
+
+INTERFACE AFFINÉE (v36)
+- Passe esthétique : transitions douces au survol, boutons avec léger relief, onglets
+  plus nets, curseurs remplis en orange jusqu'au point, anneau orange au focus des
+  champs, petit zoom sur les vignettes. Rien ne change dans le fonctionnement.
+
+MES CHAÎNES : IMPORTE TES PROPRES CHAÎNES (v35)
+- Nouvelle section « Mes chaînes » (sous « Mes formes 3D ») : importe un fichier .glb,
+  .obj ou .stl de ta chaîne / pendentif (avec son .mtl + images pour les couleurs).
+- Tes chaînes sont gardées pour la prochaine fois. Clique dessus pour la poser sur
+  l'arme, puis glisse-la / tourne-la / change sa taille comme une forme importée.
+- Elle pend toute seule si une chaîne ou un cordon est activé dans « Pendentif »
+  (le studio en met une fine automatiquement si tu n'en avais pas).
+
+VENDRE PLUS VITE : PACK À POSTER, VARIANTES, FAVORIS (v34)
+- « 📣 Pack à poster » (onglet Export) : en un clic, ça télécharge la miniature (PNG) +
+  un GIF de l'arme qui tourne, et ça copie une description prête à coller sur Discord
+  (nom, skin, « Prix : [TON PRIX] », .gg/l1market). Plus qu'à faire Ctrl+V.
+- « 🎨 Générer les variantes de couleurs » : choisis un nombre (4/6/8) et ça exporte
+  d'un coup plusieurs coloris de la même arme (rouge, orange, jaune, vert, cyan, bleu…)
+  dans « exports ». Pratique pour vendre un pack de skins au lieu d'un seul.
+- Favoris dans la galerie de styles : clique sur l'étoile ★ en haut d'une vignette pour
+  l'épingler ; tes styles préférés remontent tout en haut et restent gardés.
+
+TEXTE SUR L'ARME ET GIF ANIMÉ (v33)
+- Écrire un texte / pseudo sur l'arme (section « Images sur l'arme ») : tape ton texte
+  (ex. « Fresh » ou le nom du client), choisis un style (Blanc contour, Orange L1,
+  Chrome, Noir contour) et clique sur « Poser le texte ». Le texte se pose comme une
+  image : tu gardes tous les effets (taille, rotation, contour, dégradé, des deux côtés…).
+  La molette sur le texte règle la taille (Maj = rotation), comme pour les images.
+- « Faire un GIF animé » (à côté de « Filmer un tour ») : crée un petit GIF de l'arme
+  qui tourne, parfait pour poster sur Discord sans faire de vidéo lourde. Le fichier
+  .gif se télécharge tout seul. Ne touche pas à la vue pendant la capture.
+
+SURPRISE, PALETTES ET STICKERS (v32)
+- 🎲 « Surprise-moi » (Skin) : un clic choisit un thème, une couleur et une harmonie au
+  hasard. Idéal pour trouver une idée vite.
+- « Palette » (Skin) : choisis une harmonie (Complémentaire, Analogues, Triade, Camaïeu,
+  Chaud, Froid, Néon) et les 2e/3e couleurs sont calculées automatiquement à partir de
+  ta couleur principale. La galerie se met à jour aussitôt.
+- Pack de stickers intégré : 12 autocollants vectoriels prêts à poser (L1, étoile, crâne,
+  couronne, éclair, cœur, dollar, cible, diamant, flamme, croix, ailes). Un clic dans
+  « Images » et le sticker est sur l'arme (fond transparent, avec tous les effets d'image :
+  dégradé, contour, des deux côtés, etc.). Pas besoin d'un fichier.
+
+GALERIE ET REFLETS (v31)
+- Skin > une galerie d'aperçus : clique sur une vignette pour choisir le style d'un coup d'œil
+  (les vignettes prennent tes couleurs). Plus besoin du menu déroulant.
+- Skins plus nets (générés en plus haute résolution).
+- Reflets d'environnement : le chrome, l'or et le métal liquide ont l'air plus brillants,
+  surtout sur les décors sombres.
+- Ombre de contact plus nette sous l'arme.
+
+ENCORE PLUS DE SKINS (v30)
+- 14 thèmes de skin supplémentaires au total : Camo pixel, Rayures tigre, Bois, Marbre,
+  Hydrographique, Galaxie, Flammes, Serpent, Léopard, Métal liquide, Éclairs, Fibre métal,
+  Tôle diamant, Drapeau (3 bandes, ex. Italie). Avec les 7 d'origine + ton image = 22 styles.
+  Tous instantanés, et l'export est identique à l'aperçu au pixel près.
+
+SKIN INSTANTANÉ (v28)
+- Changer le thème du skin et les couleurs (uni, dégradé, or, chrome, carbone, camo,
+  RGB, ton image) se voit maintenant EN DIRECT, sans aucun recalcul ni rechargement.
+  Fini l'attente à chaque couleur. L'export final reste identique.
+
+PLUS RÉACTIF (v27)
+- Reflets, Relief, Finition (Matière) et la section Rendu se voient maintenant EN DIRECT,
+  sans recalcul : tu bouges le curseur, ça change tout de suite.
+- Les autres changements (skin, texte, pièces…) réagissent 2x plus vite qu'avant.
+
+INSTALLATION PLUS RAPIDE (v26)
+- L'installation ne télécharge plus scipy ni matplotlib (~55 Mo et une dizaine de
+  paquets en moins). Il ne reste que numpy, pillow et fonttools : c'est bien plus rapide.
+  Rien ne change dans l'appli, le texte 3D et tout le reste marchent pareil.
+
+PRÉSENTATION ET FIVEM (v25)
+- Onglet Export :
+  · « Miniature à poster » : une image carrée (nom de l'arme + ton logo + .gg/l1market),
+    prête pour Discord ou Tebex.
+  · « Comparer avant / après » : maintiens le bouton pour voir l'arme d'origine, relâche
+    pour revoir ta version.
+  · « Installer dans FiveM » : au 1er clic tu choisis ton dossier FiveM (le dossier
+    « stream » de ta ressource, ou tes mods) ; ensuite un clic copie la replace exportée
+    dedans, sans que tu aies à la déplacer à la main. « changer » pour un autre dossier.
+  · « Pack en lot » : choisis plusieurs .rpf/.ydr, applique un look, et l'appli les
+    exporte toutes d'un coup dans le dossier des exports.
+- Onglet Décor > « Clip cinématique » : une vidéo avec plusieurs angles, une intro logo
+  et une fin « .gg/l1market », prête à poster (avec la musique si elle est suivie).
+- Nom du fichier : par défaut l'appli garde le nom d'origine de l'arme, pour qu'elle se
+  remplace toute seule en jeu. Le lien « remettre » te le redonne si tu l'as changé.
+
+ONGLETS, MES LOOKS, AVERTISSEMENT TAILLE (v24)
+- L'appli est rangée en onglets : Arme · Images · Décor · Musique · Export.
+  Clique en haut pour passer de l'un à l'autre (l'onglet est retenu).
+- Arme > « Mes looks » : enregistre tout ton style (skin, matière, texte, pendentif,
+  rendu, décor, couleurs) et remets-le en un clic sur une autre arme. Idéal pour un
+  pack de replaces assorties. Les images posées et les zones recolorées ne sont PAS
+  incluses (elles dépendent de chaque arme).
+- À l'export, l'appli affiche la taille du fichier et prévient si la replace est trop
+  lourde ou si une image dépasse 2048 px (ça peut poser problème en jeu / sur un serveur).
+- Le simulateur, le personnage et les formes 3D de base ont été retirés.
+
+VENDRE EN .EXE (pour toi, vendeur)
+- Dossier _build : double-clic sur « Construire_exe.bat » sur ton PC Windows.
+  Ça fabrique « dist\L1 Weapon Studio.exe », un seul fichier que tes clients lancent
+  SANS installer Python. Tu vends ce .exe au lieu du zip de code.
+  (La vérification de licence est incluse dedans et le code est bien moins lisible qu'en .py.)
+
+STYLES DE FOND (v23, nets, sans flou)
+- Décor > « Lieu en fond » > Styles : Armurerie, Carbone, Béton, Briques, Marbre noir,
+  Camouflage, Synthwave, Rayons, Hexagones, Fumée. Ils prennent la « Couleur » du décor.
+  Avec la musique suivie, le fond pulse doucement sur les basses.
+- Pour voir tout le mur de l'armurerie, vide « Texte du fond » (le grand L1).
+
+DÉCORS 3D ET MUSIQUE (v22)
+- Décor > « Lieu en fond » : Salon (3D), Garage (3D), Toit de nuit (3D), Studio photo (3D),
+  ou les anciens fonds (Ville, Parking, Mon image).
+  Les décors 3D sont de vraies pièces autour de l'arme : quand tu tournes la vue, le décor
+  bouge avec. « Flou du lieu » = flou de l'arrière-plan comme un appareil photo,
+  « Assombrir » = plus sombre. Le texte du fond (L1) devient l'enseigne néon / l'écran TV.
+- Musique > « Suivre la musique du PC » : Windows demande quoi partager → choisis
+  « Écran entier » et coche « Partager aussi l'audio du système ». Ensuite les néons,
+  les lampes et l'écran TV (égaliseur) bougent au rythme de ce que tu écoutes
+  (Spotify, YouTube, Deezer…). Le titre en cours s'affiche, et ⏮ ⏯ ⏭ pilotent ta musique.
+  « Néons : Suivent la musique » = les couleurs changent sur les temps forts.
+  « Son dans Filmer un tour » = la vidéo du tour est enregistrée AVEC la musique.
+- PC qui rame avec les décors 3D : coche « Mode fluide » (Rotation).
+
+PLUS FLUIDE (v20-13)
+- La vue 3D ne se redessine plus quand rien ne bouge : le PC respire.
+- Déplacer / tourner / agrandir une image sur l'arme est environ 6 fois plus rapide.
+- Les curseurs des images montrent un aperçu instantané, puis la version nette au relâchement.
+- Si ton PC rame, l'appli baisse un peu la résolution toute seule. Tu peux aussi cocher
+  « Mode fluide (PC qui rame) » sous « Tourner toute seule » (résolution normale, pas de reflet au sol).
+
+FINITION BRILLANTE SUR TOUTE L'ARME
+- Matière > Finition : Mat, Satiné, Brillant ou Miroir. Ça s'applique à TOUTES les pièces :
+  corps, silencieux, chargeurs, lampes, viseurs, accessoires. (Avant, certaines pièces ne
+  changeaient pas : leur brillance dépend d'autres réglages, maintenant ils sont modifiés aussi.)
+
+ANNULER, PROJETS, MES IMAGES (nouveau)
+- ↶ Annuler / ↷ Rétablir (Ctrl+Z / Ctrl+Y) : images, couleurs, réglages, texte, objets…
+- 💾 Projet (Ctrl+S) : sauvegarde TOUT (la replace d'origine, tes images, couleurs,
+  objets et réglages) dans « 📁 Mes projets ». Clique sur un projet pour le rouvrir
+  tel que tu l'as laissé. Les projets sont des fichiers .l1w rangés dans
+  %APPDATA%\L1 Weapon Studio\projets (tu peux les glisser dans la fenêtre pour les ouvrir).
+- ⭐ « Garder dans Mes images » (sur une image posée) : ton logo est gardé avec tous
+  ses réglages (fond, dégradé, contour…). Ensuite un clic dans « Mes images » et c'est
+  sur l'arme. Rangées dans %APPDATA%\L1 Weapon Studio\mes_images.
+
+IMAGES : NOUVEAUX EFFETS
+- « Des deux côtés de l'arme » : l'image est posée aussi en face, automatiquement,
+  à l'endroit (pas en miroir). Si l'arme utilise la même texture des deux côtés,
+  l'appli te le dit (le logo y est déjà).
+- Motif répété : ton logo en motif (espacement, quinconce, zone couverte).
+  « Taille » règle la taille d'un motif.
+- Effet usé : la peinture part par endroits avec des rayures (🎲 pour une autre usure).
+- Dégradé « Holographique » : reflets arc-en-ciel irisés avec des paillettes.
+- Rendu sur l'arme > Style : « Gravé (creusé) » ou « En relief (bombé) », avec la
+  profondeur. Coche « Garder les couleurs » pour un logo gravé en couleur.
+  (Ces effets sont dessinés dans la texture : les ombres ne bougent pas avec la lumière.)
+
+EXPORT PACK
+- « 📦 Exporter le pack » : crée un dossier au nom de ta replace dans « exports » avec
+  la replace, une capture PNG et la vidéo d'un tour (décoche « Avec la vidéo du tour »
+  pour aller plus vite). Ne touche pas à la vue pendant la vidéo.
+- Décor > « Sous la signature » : la ligne écrite sous By Fresh (.gg/l1market par défaut).
+
+CHAÎNES
+- Pendentif > Type : « Chaîne seule », « Chaîne fine seule » ou « Cordon seul » pour
+  une chaîne vide, puis accroche ce que tu veux (objet importé, glissé au bout).
+- Si la replace a déjà une chaîne ou un pendentif, coche « Enlever la chaîne déjà
+  sur la replace » dans Pendentif.
+
+FORMES 3D ET RÉGLAGES AU MILLIMÈTRE
+- « Mes formes 3D » : importe tes propres formes (.glb .stl .obj) et clique dessus pour
+  les ajouter. Avec une chaîne vide, la forme s'accroche au bout.
+- Clique sur un texte, un pendentif ou une forme : règle Avant/arrière,
+  Gauche/droite, Haut/bas au millimètre. Pour la chaîne : Basculer et Tourner,
+  ou les boutons Pend droit / Vers l'avant / Vers l'arrière / Sur le côté.
+
+EFFETS DU TEXTE
+- « Effet » : couleur unie, dégradé, arc-en-ciel, or, chrome, or rose, rayures.
+- « Finition » : mat (pas brillant), satiné, brillant, miroir. Aussi pour le
+  pendentif et les objets importés.
+- « Néon » fait briller le texte dans le noir ; l'intensité se règle juste dessous.
+
+TES POLICES
+- 27 polices sont fournies : 11 « Styles L1 » (Danger, Glitch, Pochoir, Pixel, Bulle,
+  Contour, Néon Tube, Vitesse, Rayures, Large, Pinceau) et 16 classiques.
+  L'aperçu sous le menu « Police » montre ton texte dans la police choisie.
+- Pour en ajouter : bouton « Ajouter une police » sous le menu Police (fichier .ttf
+  ou .otf, extrais-le du .zip d'abord). Elle est gardée pour toujours, même quand
+  tu mets à jour l'appli : tes polices et « Mes formes » sont rangées dans
+  %APPDATA%\L1 Weapon Studio (polices, mes_formes). Les polices « Demo » sont souvent réservées à un usage perso :
+  vérifie leur licence si tu vends tes replaces.
+
+À SAVOIR
+- Garde toujours tes fichiers d'origine et teste chaque replace en jeu.
+- Les archives chiffrées par le jeu ne s'ouvrent pas : exporte le .ydr avec OpenIV.
+- Le texte 3D et les pendentifs fonctionnent sur les armes au format classique
+  (Cal .50, MK2…). Sur un modèle différent, l'appli te le dit.
+- Au rechargement, c'est le chargeur du jeu qui sort (les ajouts restent fixés).

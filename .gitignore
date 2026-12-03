@@ -1,0 +1,26 @@
+# --- Secrets : ne JAMAIS committer ---
+config.json
+*.key
+*cle_privee*
+*generateur*
+*generator*
+L1_Generateur_de_cles/
+
+# --- Paquets / livraisons générés ---
+*.l1up
+L1_Maj_v*.zip
+L1_Weapon_Studio_SOURCE.zip
+dist/
+build/
+_build/dist/
+_build/build/
+
+# --- Données utilisateur locales ---
+projets/
+reprise_auto.l1w
+
+# --- Python / outils ---
+__pycache__/
+*.pyc
+graphify-out/
+.claude/settings.local.json

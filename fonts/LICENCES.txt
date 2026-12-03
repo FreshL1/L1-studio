@@ -1,0 +1,14 @@
+Polices fournies (toutes libres, utilisables aussi pour des replaces que tu vends) :
+
+- Styles L1 (L1 Bulle, Contour, Danger, Glitch, Large, Neon Tube, Pinceau, Pixel,
+  Pochoir, Rayures, Vitesse) : créées pour L1 Weapon Studio à partir de Inter et
+  Poppins, sous SIL Open Font License 1.1.
+- Poppins Bold / Bold Italic : SIL Open Font License 1.1
+- Inter Display Black / Black Italic : SIL Open Font License 1.1
+- TeX Gyre Adventor, Bonum, Chorus, Cursor, Heros Cn, Pagella, Schola, Termes :
+  GUST Font License
+- DejaVu Sans Mono, DejaVu Serif Condensed : licence libre DejaVu (Bitstream Vera)
+- Caladea, Carlito : SIL Open Font License 1.1
+
+Ajoute tes propres polices (.ttf / .otf) dans ce dossier : elles apparaissent en
+haut de la liste, dans « Tes polices ».
