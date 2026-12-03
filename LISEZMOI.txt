@@ -1,6 +1,13 @@
-L1 WEAPON STUDIO — VERSION 97 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 98 · EDITION PRO
 ===========================================
 
+NOUVEAU EN VERSION 98 (mises a jour automatiques)
+- Au lancement, l'appli verifie toute seule s'il existe une nouvelle
+  version. Si oui, une fenetre te la propose : "Mettre a jour" la
+  telecharge, verifie qu'elle est intacte, sauvegarde ton travail en
+  cours et redemarre l'appli. "Plus tard" la repropose au prochain
+  lancement.
+- Le bouton "🔄 MAJ" verifie aussi en ligne a la demande.
 NOUVEAU EN VERSION 97 (appli reecrite en Rust : un seul .exe)
 - L1 Weapon Studio est maintenant UN SEUL fichier : L1WeaponStudio.exe.
   Plus besoin d'installer Python, plus de Lancer.bat ni de console

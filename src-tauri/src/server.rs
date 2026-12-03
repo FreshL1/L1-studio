@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const QUOTE: &AsciiSet = &NON_ALPHANUMERIC.remove(b'-').remove(b'_').remove(b'.').remove(b'~').remove(b'/');
-const LIC_OPEN: [&str; 3] = ["/api/licence", "/api/licence-activate", "/api/licence-remove"];
+const LIC_OPEN: &[&str] = &["/api/licence", "/api/licence-activate", "/api/licence-remove", "/api/update-check", "/api/update-install", "/api/restart"];
 const SHAPE_EXT: [&str; 3] = [".obj", ".stl", ".glb"];
 pub const DEFAULT_CONTACT: &str = "Pour acheter une clé : Discord .gg/l1market";
 
@@ -553,6 +553,7 @@ fn get(app: &App, p: &str, q: &HashMap<String, String>) -> RR {
             Ok(err(404, "introuvable"))
         }
         "/api/fonts" => Ok(rj(200, json!(app.font_list()))),
+        "/api/update-check" => Ok(rj(200, update_check())),
         #[cfg(debug_assertions)]
         "/api/_geom" => {
             let o: Value = serde_json::from_str(q.get("o").map(|s| s.as_str()).unwrap_or("{}")).unwrap_or(json!({}));
@@ -1047,6 +1048,7 @@ fn post(app: &App, p: &str, q: &HashMap<String, String>, h: &HeaderMap, body: &[
             })
         }
         "/api/apply-update" => apply_update(app, body),
+        "/api/update-install" => update_install(app),
         "/api/restart" => {
             restart_soon(app);
             Ok(rj(200, json!({"ok": true})))
@@ -1424,6 +1426,15 @@ fn apply_update(app: &App, raw: &[u8]) -> RR {
         Some(b) => b,
         None => return Ok(err(400, "Aucun fichier valide dans ce fichier de mise a jour (il faut le nouvel L1WeaponStudio.exe).")),
     };
+    install_exe(app, &new_exe)?;
+    Ok(rj(200, json!({"ok": true, "count": 1, "restart": true})))
+}
+
+/// Remplace l'exe en cours par `new_exe` (l'ancien devient .exe.old, supprimé au prochain lancement).
+fn install_exe(app: &App, new_exe: &[u8]) -> Result<(), E> {
+    if new_exe.len() < 2 || &new_exe[..2] != b"MZ" {
+        return Err(E::Forge("Le fichier de mise à jour n'est pas un programme valide.".into()));
+    }
     let exe = &app.paths.exe;
     let old = exe.with_extension("exe.old");
     let tmp = exe.with_extension("exe.new");
@@ -1434,7 +1445,120 @@ fn apply_update(app: &App, raw: &[u8]) -> RR {
         let _ = std::fs::rename(&old, exe);
         return Err(E::Other(format!("remplacement impossible ({})", e)));
     }
-    Ok(rj(200, json!({"ok": true, "count": 1, "restart": true})))
+    Ok(())
+}
+
+// ------------------------------------------------------------------ mise à jour automatique (GitHub Releases)
+/// Seules les releases PUBLIÉES comptent (les brouillons / pré-versions sont ignorés) :
+/// on peut donc travailler sur une MAJ sans que les clients la reçoivent.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+const RELEASES_API: &str = "https://api.github.com/repos/FreshL1/L1-studio/releases/latest";
+const ASSET_EXE: &str = "L1WeaponStudio.exe";
+
+fn version_num(v: &str) -> Vec<u64> {
+    v.trim().trim_start_matches(|c| c == 'v' || c == 'V').split(|c: char| !c.is_ascii_digit()).filter(|s| !s.is_empty()).map(|s| s.parse().unwrap_or(0)).collect()
+}
+fn newer(remote: &str, local: &str) -> bool {
+    let (mut a, mut b) = (version_num(remote), version_num(local));
+    let n = a.len().max(b.len());
+    a.resize(n, 0);
+    b.resize(n, 0);
+    a > b
+}
+fn local_version() -> String {
+    // version de dev : on peut simuler une ancienne version pour tester la MAJ
+    #[cfg(debug_assertions)]
+    if let Ok(v) = std::env::var("L1_FAKE_VERSION") {
+        return v;
+    }
+    VERSION.to_string()
+}
+fn updates_enabled() -> bool {
+    // jamais de MAJ auto sur une version de dev (sinon elle s'écraserait pendant qu'on travaille dessus)
+    if cfg!(debug_assertions) {
+        return std::env::var_os("L1_FAKE_VERSION").is_some();
+    }
+    std::env::var_os("L1_NO_UPDATE").is_none()
+}
+
+fn http_get(url: &str, secs: u64) -> Result<ureq::Response, String> {
+    ureq::get(url)
+        .set("User-Agent", "L1WeaponStudio-updater")
+        .set("Accept", "application/vnd.github+json")
+        .timeout(Duration::from_secs(secs))
+        .call()
+        .map_err(|e| match e {
+            ureq::Error::Status(c, _) => format!("GitHub a répondu {}", c),
+            _ => "pas de connexion à GitHub".to_string(),
+        })
+}
+
+/// Infos sur la dernière release publiée.
+fn latest_release() -> Result<Value, String> {
+    let s = http_get(RELEASES_API, 8)?.into_string().map_err(|e| e.to_string())?;
+    let j: Value = serde_json::from_str(&s).map_err(|e| e.to_string())?;
+    let tag = j.get("tag_name").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let assets = j.get("assets").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+    let find = |n: &str| assets.iter().find(|a| a.get("name").and_then(|x| x.as_str()) == Some(n)).cloned();
+    let exe = find(ASSET_EXE);
+    let sha = find(&format!("{}.sha256", ASSET_EXE));
+    Ok(json!({
+        "tag": tag,
+        "name": j.get("name").cloned().unwrap_or(json!("")),
+        "notes": j.get("body").cloned().unwrap_or(json!("")),
+        "page": j.get("html_url").cloned().unwrap_or(json!("")),
+        "exe_url": exe.as_ref().and_then(|a| a.get("browser_download_url").cloned()).unwrap_or(json!(null)),
+        "exe_size": exe.as_ref().and_then(|a| a.get("size").cloned()).unwrap_or(json!(0)),
+        "sha_url": sha.as_ref().and_then(|a| a.get("browser_download_url").cloned()).unwrap_or(json!(null)),
+    }))
+}
+
+fn update_check() -> Value {
+    let cur = local_version();
+    if !updates_enabled() {
+        return json!({"current": cur, "available": false, "disabled": true});
+    }
+    match latest_release() {
+        Ok(r) => {
+            let tag = r["tag"].as_str().unwrap_or("");
+            let avail = !tag.is_empty() && r["exe_url"].is_string() && newer(tag, &cur);
+            json!({"current": cur, "latest": tag, "available": avail, "name": r["name"], "notes": r["notes"], "page": r["page"], "size": r["exe_size"]})
+        }
+        Err(e) => json!({"current": cur, "available": false, "error": e}),
+    }
+}
+
+fn update_install(app: &App) -> RR {
+    if !updates_enabled() {
+        return Ok(err(400, "Mise à jour automatique désactivée sur cette version."));
+    }
+    let r = latest_release().map_err(E::Forge)?;
+    let tag = r["tag"].as_str().unwrap_or("").to_string();
+    if !newer(&tag, &local_version()) {
+        return Ok(rj(200, json!({"ok": false, "error": "Tu as déjà la dernière version."})));
+    }
+    let url = match r["exe_url"].as_str() {
+        Some(u) if u.starts_with("https://github.com/") || u.starts_with("https://objects.githubusercontent.com/") => u.to_string(),
+        _ => return Ok(err(400, "La nouvelle version n'a pas de fichier L1WeaponStudio.exe.")),
+    };
+    let mut data = vec![];
+    http_get(&url, 600).map_err(E::Forge)?.into_reader().take(400 * 1024 * 1024).read_to_end(&mut data)?;
+    let want = r["exe_size"].as_u64().unwrap_or(0);
+    if want != 0 && data.len() as u64 != want {
+        return Ok(err(400, "Téléchargement incomplet, réessaie."));
+    }
+    // empreinte SHA-256 publiée avec la release : le fichier doit correspondre exactement
+    if let Some(su) = r["sha_url"].as_str() {
+        let txt = http_get(su, 30).map_err(E::Forge)?.into_string().unwrap_or_default();
+        let expect = txt.split_whitespace().next().unwrap_or("").to_lowercase();
+        use sha2::Digest;
+        let got: String = sha2::Sha256::digest(&data).iter().map(|b| format!("{:02x}", b)).collect();
+        if expect.len() != 64 || expect != got {
+            return Ok(err(400, "Le fichier téléchargé est abîmé (empreinte incorrecte). Réessaie."));
+        }
+    }
+    install_exe(app, &data)?;
+    Ok(rj(200, json!({"ok": true, "version": tag, "restart": true})))
 }
 
 /// Relance l'appli (après une mise à jour).

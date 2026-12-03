@@ -249,3 +249,28 @@ Rules:
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+
+---
+
+## 11. Version Rust (v97+) et mises à jour automatiques (v98+)
+
+- **L'app livrée = `src-tauri/`** (Rust + Tauri v2). `studio.py` et `engine/*.py`
+  ne servent plus que de référence. Toute nouvelle logique se code en **Rust**
+  (`src-tauri/src/engine/`, routes dans `src-tauri/src/server.rs`) ; l'interface
+  reste `ui/studio.html`, embarquée dans l'exe à la compilation.
+- **Parité** : le Rust suit l'aperçu JS (`theme.rs` = port de `themeCol`). Tout
+  nouveau style/effet = bloc JS **et** port Rust, vérifié contre l'aperçu.
+- **Version** : uniquement `version` dans `src-tauri/Cargo.toml` (ex. `99.0.0`) ;
+  le libellé « Version N » de l'UI est injecté automatiquement.
+- **Publier une MAJ** : bloc « NOUVEAU EN VERSION N » en haut de `LISEZMOI.txt`,
+  commit + push, puis `.\release.ps1` (ou `-Draft` pour un brouillon invisible).
+  Le script vérifie les fichiers interdits, compile, publie l'exe + son
+  `.sha256` sur GitHub Releases.
+- **Côté client** : au lancement, `/api/update-check` interroge la dernière
+  release **publiée** (brouillons et pré-versions ignorés → on peut travailler
+  sur une MAJ sans rien casser chez les clients). Pop-up → `/api/update-install`
+  (téléchargement, contrôle taille + SHA-256, échange de l'exe, l'ancien devient
+  `.exe.old` supprimé au lancement suivant) → autosave → `/api/restart`.
+- **Dev** : `cargo build` (debug) n'a jamais de MAJ auto. Variables de test (debug
+  uniquement) : `L1_DEV_NOLIC=1` (sans licence), `L1_FAKE_VERSION=90.0.0`
+  (simuler une vieille version), lancer avec `--no-window` (port 47815).
