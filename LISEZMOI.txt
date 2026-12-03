@@ -1,5 +1,17 @@
-L1 WEAPON STUDIO — VERSION 112 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 113 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 113 (effets 3D de la video)
+- Apparition holographique : au debut de la video, l'arme se construit
+  de bas en haut avec une ligne de scan aux couleurs des LED.
+- Vue eclatee : au milieu du tour, les pieces de l'arme s'ecartent,
+  flottent puis se remontent.
+- Fumee au sol autour du socle, eclairee par les LED.
+- Anneaux holographiques qui tournent + nom de l'arme en 3D (champ
+  "Nom affiche").
+- Halo neon renforce sur les LED et les parties lumineuses.
+- Bouton "Apercu des effets" pour voir la sequence sans filmer.
+  Chaque effet s'active ou se coupe dans le panneau de la video.
 
 NOUVEAU EN VERSION 112 (socle LED)
 - Le rond sous l'arme devient un vrai socle en relief, eclaire par des
