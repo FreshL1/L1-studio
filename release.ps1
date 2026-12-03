@@ -70,7 +70,7 @@ $up = $rel.upload_url -replace '\{.*\}', ''
 Invoke-RestMethod -Method Post -Uri "$($up)?name=L1WeaponStudio.exe" -Headers $h -InFile $exe -ContentType 'application/octet-stream' -TimeoutSec 900 | Out-Null
 Invoke-RestMethod -Method Post -Uri "$($up)?name=L1WeaponStudio.exe.sha256" -Headers $h -InFile $shaFile -ContentType 'text/plain' | Out-Null
 if (-not $Draft) {
-    Invoke-RestMethod -Method Patch -Uri $rel.url -Headers $h -Body '{"draft":false}' -ContentType 'application/json' | Out-Null
+    $rel = Invoke-RestMethod -Method Patch -Uri $rel.url -Headers $h -Body '{"draft":false}' -ContentType 'application/json'
     Write-Host "PUBLIEE : $($rel.html_url) — les clients la recevront au prochain lancement." -ForegroundColor Green
 } else {
     Write-Host "BROUILLON prêt (invisible pour les clients) : publie-le sur GitHub quand tu veux." -ForegroundColor Yellow
