@@ -1,5 +1,12 @@
-L1 WEAPON STUDIO — VERSION 113 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 114 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 114 (videos plus longues)
+- Duree de la video : 4 s a 1 minute (15, 20, 30, 45 s, 1 min).
+- Nouveau reglage "Nombre de tours" (Auto, 1 a 4) : en Auto, l'arme
+  fait environ un tour toutes les 8 secondes.
+- Les effets 3D (apparition holo, vue eclatee, nom) gardent un bon
+  rythme meme sur une longue video.
 
 NOUVEAU EN VERSION 113 (effets 3D de la video)
 - Apparition holographique : au debut de la video, l'arme se construit
