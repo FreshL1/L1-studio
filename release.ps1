@@ -1,4 +1,4 @@
-<#
+﻿<#
   Publie une nouvelle version de L1 Weapon Studio sur GitHub Releases.
   Les clients la reçoivent automatiquement (pop-up au lancement de l'exe).
 
