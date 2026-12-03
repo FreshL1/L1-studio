@@ -1,5 +1,16 @@
-L1 WEAPON STUDIO — VERSION 114 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 115 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 115 (langue, musique, PC leger)
+- Choix de la langue : Francais ou English (menu a cote du bouton MAJ,
+  et en haut a droite de l'ecran d'accueil). L'appli se met en anglais
+  toute seule sur un PC en anglais.
+- Musique synchronisee : avec "Suivre la musique du PC", la vue eclatee
+  part et se remonte sur un temps fort, et les LED, la fumee, les anneaux
+  et le halo flashent sur le rythme (case "Synchroniser sur la musique").
+- Mode PC leger automatique : si l'apercu rame, la fumee et le halo sont
+  coupes dans l'apercu (ils restent dans la video). Choisir "Beau" dans
+  Qualite / performance les remet.
 
 NOUVEAU EN VERSION 114 (videos plus longues)
 - Duree de la video : 4 s a 1 minute (15, 20, 30, 45 s, 1 min).
