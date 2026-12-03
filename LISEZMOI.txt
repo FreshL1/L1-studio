@@ -1,5 +1,10 @@
-L1 WEAPON STUDIO — VERSION 98 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 99 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 99 (bouton MAJ plus simple)
+- Le bouton "🔄 MAJ" verifie simplement s'il existe une nouvelle
+  version en ligne. Si tu es a jour, il te le dit (plus d'explorateur
+  de fichiers qui s'ouvre).
 
 NOUVEAU EN VERSION 98 (mises a jour automatiques)
 - Au lancement, l'appli verifie toute seule s'il existe une nouvelle

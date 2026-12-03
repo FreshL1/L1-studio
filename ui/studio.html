@@ -3686,7 +3686,7 @@ function filterGallery(){const box=$('skGallery');if(!box)return;const q=_normSt
   const no=$('skNoStyle');if(no)no.style.display=shown?'none':'';}
 if($('skSearch'))$('skSearch').addEventListener('input',filterGallery);
 /* ===== Mise à jour en 1 clic (fichier) ===== */
-if($('updBtn'))$('updBtn').onclick=async()=>{const found=window.l1CheckUpdate?await l1CheckUpdate(true):false;if(!found&&$('updFile')&&confirm('Pas de nouvelle version en ligne. Installer une mise à jour depuis un fichier (.l1up / .exe) ?'))$('updFile').click();};
+if($('updBtn'))$('updBtn').onclick=()=>{if(window.l1CheckUpdate)l1CheckUpdate(true);};
 if($('updFile'))$('updFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   const go=await new Promise(res=>{if(typeof l1Modal==='function')l1Modal('Mettre à jour l\'appli ?','<p>Fichier : <b>'+f.name+'</b></p><p>Le nouvel <b>L1WeaponStudio.exe</b> va remplacer l\'ancien, puis l\'appli redémarre.</p>',[{label:'Annuler',onClick:()=>res(false)},{label:'Mettre à jour',primary:true,onClick:()=>res(true)}]);else res(confirm('Appliquer la mise à jour « '+f.name+' » ?'));});
   if(!go)return;
@@ -3709,12 +3709,12 @@ if($('updFile'))$('updFile').onchange=async e=>{const f=e.target.files&&e.target
     finally{if($('busy'))$('busy').classList.remove('on');}
   }
   window.l1CheckUpdate=function(manual){return fetch('/api/update-check').then(r=>r.json()).then(j=>{
-    if(!j||!j.available){if(manual)stMsg(j&&j.error?'Vérification impossible : '+j.error:'Tu as déjà la dernière version ✓','ok');return false;}
+    if(!j||!j.available){if(manual){const v=j&&j.current?' (v'+esc(String(j.current).split('.')[0])+')':'';if(j&&j.error)l1Modal('Mise à jour','<p>Impossible de vérifier les mises à jour : '+esc(j.error)+'.</p><p>Vérifie ta connexion internet puis réessaie.</p>',[{label:'OK',primary:true}]);else l1Modal('Mise à jour','<p>Tu as déjà la dernière version ✓'+v+'</p>',[{label:'OK',primary:true}]);}return false;}
     if(!manual&&sessionStorage.getItem('l1upd_later')===j.latest)return true;
     const notes=esc(j.notes).replace(/\*\*|`/g,'').replace(/\r?\n/g,'<br>').slice(0,1500);
     l1Modal('🔄 Nouvelle version disponible','<p>La version <b>'+esc(j.latest)+'</b> est sortie (tu as la v'+esc(String(j.current).split('.')[0])+').</p>'+(notes?'<div style="max-height:200px;overflow:auto;opacity:.85;font-size:12px;margin-top:8px">'+notes+'</div>':'')+'<p style="margin-top:8px">Ton travail en cours est sauvegardé avant le redémarrage.</p>',
       [{label:'Plus tard',onClick:()=>sessionStorage.setItem('l1upd_later',j.latest)},{label:'Mettre à jour',primary:true,onClick:()=>installUpd(j)}]);
-    return true;}).catch(()=>{if(manual)stMsg('Vérification impossible (pas de connexion).','err');return false;});};
+    return true;}).catch(()=>{if(manual)l1Modal('Mise à jour','<p>Impossible de vérifier les mises à jour (pas de connexion).</p>',[{label:'OK',primary:true}]);return false;});};
   setTimeout(()=>l1CheckUpdate(false),2500);
 })();/* ===== Mélangeur de 2 styles ===== */
 (function(){const a=$('skTheme'),b=$('skTheme2');if(a&&b&&b.options.length<=1){for(const o of a.options){if(o.value===''||o.value==='aucun'||o.value==='image')continue;const n=document.createElement('option');n.value=o.value;n.textContent=o.textContent;b.appendChild(n);}}})();
