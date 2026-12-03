@@ -1638,12 +1638,45 @@ fn restart_soon(app: &App) {
     });
 }
 
+/// Logo L1 sur le bureau : la MAJ remplace l'exe au même endroit, donc Windows garde
+/// l'ancienne icône en cache -> on la rafraîchit. Au 1er lancement, raccourci sur le
+/// bureau (sauf si l'exe y est déjà). Jamais en debug.
+fn desktop_icon(app: &App, updated: bool) {
+    #[cfg(all(windows, not(debug_assertions)))]
+    {
+        use std::os::windows::process::CommandExt;
+        const NO_WINDOW: u32 = 0x0800_0000;
+        let mark = app.paths.userdir.join("bureau_v103.ok");
+        let first = !mark.exists();
+        if !updated && !first {
+            return;
+        }
+        let _ = std::fs::write(&mark, b"1");
+        let exe = app.paths.exe.to_string_lossy().replace('\'', "''");
+        let ps = format!(
+            "$d=[Environment]::GetFolderPath('Desktop');$e='{exe}';\
+             if({first} -and ((Split-Path $e) -ne $d)){{$s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d 'L1 Weapon Studio.lnk'));\
+             $s.TargetPath=$e;$s.WorkingDirectory=(Split-Path $e);$s.IconLocation=$e+',0';$s.Description='L1 Weapon Studio';$s.Save()}};\
+             ie4uinit.exe -show",
+            exe = exe,
+            first = if first { "$true" } else { "$false" }
+        );
+        let _ = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(NO_WINDOW)
+            .spawn();
+    }
+    #[cfg(not(all(windows, not(debug_assertions))))]
+    let _ = (app, updated);
+}
+
 /// Au démarrage : supprime l'ancien exe laissé par une mise à jour.
 pub fn cleanup_old(app: &App) {
     let old = app.paths.exe.with_extension("exe.old");
     if old.exists() {
         app.just_updated.store(true, std::sync::atomic::Ordering::SeqCst);
     }
+    desktop_icon(app, old.exists());
     for _ in 0..10 {
         if !old.exists() || std::fs::remove_file(&old).is_ok() {
             break;
