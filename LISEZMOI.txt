@@ -1,5 +1,11 @@
-L1 WEAPON STUDIO — VERSION 110 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 111 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 111 (rendu 3D ameliore)
+- Nouveau "Rendu studio HD" (onglet Arme > Rendu, active par defaut) :
+  reflets plus nets facon vernis, lumiere de contour coloree selon
+  l'ambiance, ombres plus douces et meilleur contraste.
+- Decoche la case pour retrouver l'ancien rendu.
 
 NOUVEAU EN VERSION 110 (nouveau look)
 - Nouveau theme d'interface "L1 officiel" rouge et vert, active par

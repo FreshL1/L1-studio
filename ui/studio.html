@@ -712,6 +712,7 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
       <label class="row">Reflets <input type="range" id="refl" min="0" max="300" value="100"></label>
       <label class="row">Lumineux (emissive) <input type="checkbox" id="emis" checked></label>
       <label class="row">Inverser le relief <input type="checkbox" id="flipN"></label>
+       <label class="row" title="Reflets plus nets, lumière de contour colorée et meilleur contraste. Décoche pour l'ancien rendu.">Rendu studio HD <input type="checkbox" id="hq" checked></label>
     </div>
 
     <div class="sec" id="texSec" data-tab="arme" style="display:none">
@@ -956,7 +957,7 @@ in vec3 vPos;in vec3 vNor;in vec2 vUV;out vec4 o;
 uniform sampler2D tDiff,tBump,tEnv;uniform bool hasBump,hasEnv,hasDiff;
 uniform float bumpK,reflK,emisK,flipN;uniform vec3 camPos,baseCol;
 uniform vec3 lDir1,lCol1,lDir2,lCol2,amb,skyTop,skyBot;
-uniform int mode;uniform float floorY,fadeLen,fR,hl;uniform vec2 fC;
+uniform int mode;uniform float floorY,fadeLen,fR,hl,hq;uniform vec2 fC;uniform vec3 rimCol;
 mat3 cotangent(vec3 N,vec3 p,vec2 uv){vec3 dp1=dFdx(p),dp2=dFdy(p);vec2 du1=dFdx(uv),du2=dFdy(uv);
  vec3 dp2p=cross(dp2,N),dp1p=cross(N,dp1);vec3 T=dp2p*du1.x+dp1p*du2.x;vec3 B=dp2p*du1.y+dp1p*du2.y;
  float inv=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));return mat3(T*inv,B*inv,N);}
@@ -970,11 +971,17 @@ void main(){
  if(hasBump&&bumpK>0.){vec3 nm=texture(tBump,vUV).xyz*2.-1.;nm.xy*=bumpK*flipN;N=normalize(cotangent(N,vPos,vUV)*normalize(vec3(nm.xy,max(nm.z,.05))));}
  vec3 c=base.rgb*base.rgb; // to linear-ish
  vec3 L1=normalize(lDir1),L2=normalize(lDir2);
- float d1=max(dot(N,L1),0.),d2=max(dot(N,L2),0.);
+ float d1=max(dot(N,L1),0.),d2=max(dot(N,L2),0.);if(hq>0.){d1=max((dot(N,L1)+.2)/1.2,0.);d2=max((dot(N,L2)+.3)/1.3,0.);}
  vec3 hemi=mix(skyBot,skyTop,N.y*.5+.5);
  vec3 col=c*(amb*hemi+lCol1*d1+lCol2*d2);
  float sp1=pow(max(dot(N,normalize(L1+V)),0.),60.),sp2=pow(max(dot(N,normalize(L2+V)),0.),40.);
  col+=(lCol1*sp1+lCol2*sp2)*.35;
+ float NV=max(dot(N,V),0.);
+ if(hq>0.){float gk=clamp(reflK/1.4,0.,1.);float shn=mix(30.,260.,gk);
+   float cc=pow(max(dot(N,normalize(L1+V)),0.),shn)*(shn+8.)/48.;col+=lCol1*cc*(.06+.2*gk);          // reflet net type vernis
+   float cc2=pow(max(dot(N,normalize(L2+V)),0.),shn*.7)*(shn*.7+8.)/48.;col+=lCol2*cc2*(.04+.14*gk);
+   vec3 Lb=normalize(vec3(-V.x,.35,-V.z));float kick=pow(1.-NV,3.)*max(dot(N,Lb)+.25,0.);col+=rimCol*kick*.75;   // lumière de contour colorée
+   col*=mix(.82,1.,smoothstep(-.6,.4,N.y));}                                               // léger ombrage du dessous
  vec3 R=reflect(-V,N);
  float fres=.04+.96*pow(1.-max(dot(N,V),0.),5.);
  vec3 envc;
@@ -990,8 +997,8 @@ void main(){
  float rim=pow(clamp(1.-max(dot(N,V),0.),0.,1.),4.)*smoothstep(-.35,.65,N.y);  // liseré lumineux haut (détache du fond)
  col+=rim*skyTop*.32;
  col+=c*emisK;
- col=col/(1.+col*.25);
- o=vec4(sqrt(max(col,0.)),1.);
+ if(hq>0.){col*=.85;col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);o=vec4(sqrt(clamp(col,0.,1.)),1.);}
+ else{col=col/(1.+col*.25);o=vec4(sqrt(max(col,0.)),1.);}
  if(hl>0.)o.rgb=mix(o.rgb,vec3(1.,.55,.1),hl*.5);
  if(mode==1)o=vec4(o.rgb*.6,rf*.5);
 }`;
@@ -1022,7 +1029,7 @@ function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHAD
 let P,BG,FL,U={},BU={},FU={},floorVao=null;
 if(gl){
   P=prog(VS,FS);BG=prog(BGVS,BGFS);FL=prog(FLVS,FLFS);
-  for(const n of['uProj','uView','uModel','tDiff','tBump','tEnv','hasBump','hasEnv','hasDiff','bumpK','reflK','emisK','flipN','camPos','lDir1','lCol1','lDir2','lCol2','amb','skyTop','skyBot','mode','floorY','fadeLen','fR','fC','baseCol','hl'])U[n]=gl.getUniformLocation(P,n);
+  for(const n of['uProj','uView','uModel','tDiff','tBump','tEnv','hasBump','hasEnv','hasDiff','bumpK','reflK','emisK','flipN','camPos','lDir1','lCol1','lDir2','lCol2','amb','skyTop','skyBot','mode','floorY','fadeLen','fR','fC','baseCol','hl','hq','rimCol'])U[n]=gl.getUniformLocation(P,n);
   for(const n of['a','b','t','useTex','pulse','acc'])BU[n]=gl.getUniformLocation(BG,n);
   for(const n of['uProj','uView','fCenter','fR','fCol','fAcc','rot','shK','ext'])FU[n]=gl.getUniformLocation(FL,n);
   floorVao=gl.createVertexArray();gl.bindVertexArray(floorVao);
@@ -1915,6 +1922,7 @@ function frame(now){
       const rl=(v)=>{const a=cam.yaw-Math.PI/2,s=Math.sin(a),k=Math.cos(a);return[v[0]*k-v[2]*s,v[1],v[0]*s+v[2]*k];};
       gl.uniform3fv(U.lDir1,rl(E.l1));gl.uniform3fv(U.lCol1,E.c1);gl.uniform3fv(U.lDir2,rl(E.l2));gl.uniform3fv(U.lCol2,E.c2);
       gl.uniform3fv(U.amb,[E.amb,E.amb,E.amb]);gl.uniform3fv(U.skyTop,E.top);gl.uniform3fv(U.skyBot,E.bot);
+      {const hqOn=!hq||hq.checked,m2=Math.max(E.c2[0],E.c2[1],E.c2[2],.01);gl.uniform1f(U.hq,hqOn?1:0);gl.uniform3f(U.rimCol,E.c2[0]/m2*.6,E.c2[1]/m2*.6,E.c2[2]/m2*.6);}
       gl.uniform1i(U.tDiff,0);gl.uniform1i(U.tBump,1);gl.uniform1i(U.tEnv,2);gl.uniform3f(U.baseCol,.55,.56,.6);
       gl.uniform1f(U.flipN,$('flipN').checked?-1:1);
       const bk=+$('bump').value/100,rk=+$('refl').value/100,em=$('emis').checked;
@@ -3838,6 +3846,7 @@ const L1_THEMES={
 };
 function applyL1Theme(k){const t=L1_THEMES[k]||L1_THEMES.l1,r0=document.documentElement.style;r0.setProperty('--onAccent',(k==='or'||k==='cyan'||k==='matrix')?'#0b0c10':'#ffffff');const r=r0;for(const p in t)r.setProperty(p,t[p]);try{localStorage.setItem('l1theme',k);}catch(_){}}
 (function(){let k='l1';try{k=localStorage.getItem('l1theme')||'l1';if(!localStorage.getItem('l1theme_v110')){localStorage.setItem('l1theme_v110','1');if(k==='nuit')k='l1';}}catch(_){}if(!L1_THEMES[k])k='l1';if($('appTheme'))$('appTheme').value=k;applyL1Theme(k);})();
+if($('hq')){try{if(localStorage.getItem('l1hq')==='0')$('hq').checked=false;}catch(_){}$('hq').onchange=()=>{try{localStorage.setItem('l1hq',$('hq').checked?'1':'0');}catch(_){}};}
 if($('appTheme'))$('appTheme').onchange=()=>applyL1Theme($('appTheme').value);
 
 /* ===== v101 : finitions esthétiques ===== */
