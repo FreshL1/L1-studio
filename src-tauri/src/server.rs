@@ -436,6 +436,8 @@ fn get(app: &App, p: &str, q: &HashMap<String, String>) -> RR {
         "/" | "/index.html" => Ok(rb(200, assets::studio_html(), "text/html; charset=utf-8")),
         "/favicon.svg" => Ok(rb(200, assets::FAVICON_SVG.to_vec(), "image/svg+xml")),
         "/favicon.ico" => Ok(rb(200, assets::FAVICON_ICO.to_vec(), "image/x-icon")),
+        "/logo_icon.png" => Ok(rb(200, assets::LOGO_ICON.to_vec(), "image/png")),
+        "/logo_full.jpg" => Ok(rb(200, assets::LOGO_FULL.to_vec(), "image/jpeg")),
         "/api/last" => {
             let v: u64 = q.get("v").and_then(|s| s.parse().ok()).unwrap_or(0);
             let mut st = app.st.lock().unwrap();
