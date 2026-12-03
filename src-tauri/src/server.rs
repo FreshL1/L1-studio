@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const QUOTE: &AsciiSet = &NON_ALPHANUMERIC.remove(b'-').remove(b'_').remove(b'.').remove(b'~').remove(b'/');
-const LIC_OPEN: &[&str] = &["/api/whatsnew", "/api/licence", "/api/licence-activate", "/api/licence-remove", "/api/update-check", "/api/update-install", "/api/restart"];
+const LIC_OPEN: &[&str] = &["/api/report-error", "/api/whatsnew", "/api/licence", "/api/licence-activate", "/api/licence-remove", "/api/update-check", "/api/update-install", "/api/restart"];
 const SHAPE_EXT: [&str; 3] = [".obj", ".stl", ".glb"];
 pub const DEFAULT_CONTACT: &str = "Pour acheter une clé : Discord .gg/l1market";
 
@@ -920,6 +920,13 @@ fn post(app: &App, p: &str, q: &HashMap<String, String>, h: &HeaderMap, body: &[
             s["contact"] = json!(app.load_cfg().get("contact").cloned().unwrap_or(json!("")));
             Ok(rj(200, s))
         }
+        "/api/report-error" => {
+            let j = json_body(body);
+            let g = |k: &str, n: usize| -> String { j.get(k).and_then(|x| x.as_str()).unwrap_or("").chars().take(n).collect() };
+            let wh = [g("src", 120), g("line", 12)].iter().filter(|x| !x.is_empty()).cloned().collect::<Vec<_>>().join(":");
+            report_error(app, "Interface", &g("msg", 400), &format!("{}\n{}", wh, g("stack", 900)), &g("ctx", 200));
+            Ok(rj(200, json!({"ok": true})))
+        }
         "/api/licence-remove" => {
             app.lic.clear();
             app.lic_status(true);
@@ -1724,9 +1731,66 @@ fn restart_soon(app: &App) {
     });
 }
 
+/// Erreurs des clients envoyées sur le Discord de Fresh (1 fois par erreur, 8 max par lancement).
+/// Jamais en version de dev (sauf L1_REPORT_TEST=1) pour ne pas polluer le salon.
+static REPORTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+pub fn report_error(app: &App, kind: &str, msg: &str, detail: &str, ctx: &str) {
+    if cfg!(debug_assertions) && std::env::var("L1_REPORT_TEST").ok().as_deref() != Some("1") {
+        return;
+    }
+    let msg = msg.trim();
+    if msg.is_empty() {
+        return;
+    }
+    {
+        let mut seen = match REPORTS.try_lock() {
+            Ok(s) => s,
+            Err(_) => return,
+        };
+        if seen.len() >= 8 || seen.iter().any(|m| m == msg) {
+            return;
+        }
+        seen.push(msg.to_string());
+    }
+    let url = app.webhook();
+    if !url.contains("webhooks") {
+        return;
+    }
+    let clean = |s: &str| s.replace("```", "'''");
+    let mut txt = format!(
+        ":rotating_light: **Erreur ({})** · L1 Weapon Studio v{}\n{}\n{}```\n{}\n{}\n```",
+        kind,
+        VERSION,
+        client_line(app),
+        if ctx.trim().is_empty() { String::new() } else { format!(":pushpin: {}\n", clean(ctx.trim())) },
+        clean(msg),
+        clean(detail.trim())
+    );
+    if txt.chars().count() > 1950 {
+        txt = txt.chars().take(1940).collect::<String>() + "\n```";
+    }
+    let _ = discord_post(&url, &txt, &[]);
+}
+
+/// Plantage du moteur (panic Rust) : signalé sur Discord avant de continuer.
+pub fn install_crash_report(app: std::sync::Arc<App>) {
+    let prev = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let msg = if let Some(s) = info.payload().downcast_ref::<&str>() {
+            s.to_string()
+        } else if let Some(s) = info.payload().downcast_ref::<String>() {
+            s.clone()
+        } else {
+            "plantage".to_string()
+        };
+        let at = info.location().map(|l| format!("{}:{}", l.file(), l.line())).unwrap_or_default();
+        report_error(&app, "Moteur", &msg, &at, "");
+        prev(info);
+    }));
+}
 /// « Client : Nom · cle n° xxxxxx · PC ABCDE-FGHIJ (liee / NON liee) » pour les messages Discord.
 fn client_line(app: &App) -> String {
-    let l = app.lic_status(false);
+    let l = app.lic.status();
     let g = |k: &str| l.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
     let name = g("name");
     let name = if name.trim().is_empty() { "(sans nom)".to_string() } else { name.replace('*', "").replace('`', "") };

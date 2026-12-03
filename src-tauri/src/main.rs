@@ -10,6 +10,7 @@ use std::sync::Arc;
 fn main() {
     let app = Arc::new(server::App::new());
     server::cleanup_old(&app);
+    server::install_crash_report(app.clone());
 
     let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().expect("runtime");
     let port = rt.block_on(server::start(app.clone()));

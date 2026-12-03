@@ -507,6 +507,82 @@ pub fn tex_put(r: &mut R, tp: u64, rgba: &Rgba) -> FResult<()> {
     r.write(dp, 0, &enc)
 }
 
+// ------------------------------------------------------------------ « Alléger la replace »
+/// Taille en octets d'un niveau de texture (None = format non géré).
+fn level_bytes(fmt: u32, w: usize, h: usize) -> Option<usize> {
+    let (bw, bh) = ((w + 3) / 4, (h + 3) / 4);
+    match &fmt.to_le_bytes() {
+        b"DXT1" | b"ATI1" => Some(bw * bh * 8),
+        b"DXT3" | b"DXT5" | b"ATI2" | b"BC7 " => Some(bw * bh * 16),
+        _ if fmt == 21 => Some(w * h * 4),
+        _ => None,
+    }
+}
+
+/// Réduit une texture à `max` px maximum en sautant ses plus grands niveaux de mipmap :
+/// le niveau suivant (déjà dans le fichier, celui que le jeu affiche de loin) devient la texture.
+/// Les octets libérés sont mis à zéro, la compression du .rpf les fait disparaître.
+fn shrink_tex(r: &mut R, tp: u64, max: usize) -> FResult<bool> {
+    if !has_data(r, tp) {
+        return Ok(false);
+    }
+    let (mut w, mut h) = (r.u16(tp, 0x50)? as usize, r.u16(tp, 0x52)? as usize);
+    let fmt = r.u32(tp, 0x58)?;
+    let mut lv = r.u8(tp, 0x5D)? as usize;
+    let mut stride = r.u16(tp, 0x56)? as usize;
+    let mut dp = r.u64(tp, 0x70)?;
+    let mut done = false;
+    while w.max(h) > max && lv > 1 && w.min(h) >= 32 {
+        let n = match level_bytes(fmt, w, h) {
+            Some(n) if n <= seg_room(r, dp) => n,
+            _ => break,
+        };
+        r.write(dp, 0, &vec![0u8; n])?;
+        dp += n as u64;
+        w /= 2;
+        h /= 2;
+        stride = (stride / 2).max(1);
+        lv -= 1;
+        done = true;
+    }
+    if done {
+        r.w_u16(tp, 0x50, w as u16)?;
+        r.w_u16(tp, 0x52, h as u16)?;
+        r.w_u16(tp, 0x56, stride as u16)?;
+        r.write(tp, 0x5D, &[lv as u8])?;
+        r.w_u64(tp, 0x70, dp)?;
+    }
+    Ok(done)
+}
+
+/// Allège toutes les textures d'un .ydr (textures intégrées) ou d'un .ytd. Renvoie (fichier, nb réduites).
+fn shrink_file(by: &[u8], max: usize, is_ytd: bool) -> FResult<(Vec<u8>, usize)> {
+    let mut r = ydr::load(by)?;
+    let mut tps: Vec<u64> = vec![];
+    if is_ytd {
+        let n0 = r.u16(D, 0x38)? as usize;
+        let lst = r.u64(D, 0x30)?;
+        for i in 0..n0 {
+            tps.push(r.u64(lst, i * 8)?);
+        }
+    } else {
+        for sh in shaders(&r)? {
+            for &(_, t, p) in &sh.params {
+                if t == 0 && p != 0 && p >> 28 == 5 && !tps.contains(&p) {
+                    tps.push(p);
+                }
+            }
+        }
+    }
+    let mut n = 0;
+    for tp in tps {
+        if shrink_tex(&mut r, tp, max)? {
+            n += 1;
+        }
+    }
+    Ok(if n > 0 { (r.save(), n) } else { (by.to_vec(), 0) })
+}
+
 /// Textures lisibles d'un .ytd (nom, image).
 pub fn ytd_textures(by: &[u8]) -> FResult<Vec<(String, Rgba)>> {
     let r = ydr::load(by)?;
@@ -2723,6 +2799,11 @@ pub fn build(data: &[u8], name: &str, opts: &Value, ctx: &Ctx) -> FResult<BuildO
     let mut ops_recolor: Vec<HashMap<String, TexOps>> = vec![HashMap::new(); ytds.len()];
     let mut ops_add: Vec<Vec<(String, TexSrc)>> = vec![vec![]; ytds.len()];
     let mut infos = json!({});
+    // « Alléger la replace » : taille max des textures (0 = taille d'origine)
+    let max_tex = match onum(opts, "max_tex", 0.0) as usize {
+        m if m >= 64 => m,
+        _ => 0,
+    };
     for d in &ds {
         let n = d.name.to_lowercase();
         let main = if target.is_empty() { true } else { n == target || n.replace("_hi.ydr", ".ydr") == base };
@@ -2739,7 +2820,20 @@ pub fn build(data: &[u8], name: &str, opts: &Value, ctx: &Ctx) -> FResult<BuildO
             })
         };
         let yk = ytd_for(&d.path, &d.name);
-        let (new, rep, info) = process(&d.bytes, &o, ctx, main, if ytds.is_empty() { None } else { Some(&all_names) })?;
+        let (new, mut rep, info) = process(&d.bytes, &o, ctx, main, if ytds.is_empty() { None } else { Some(&all_names) })?;
+        let new = if max_tex > 0 {
+            match shrink_file(&new, max_tex, false) {
+                Ok((b, k)) => {
+                    if k > 0 {
+                        rep.push(format!("{} texture(s) allégée(s) (max {} px)", k, max_tex));
+                    }
+                    b
+                }
+                Err(_) => new,
+            }
+        } else {
+            new
+        };
         repl.insert((d.path.clone(), d.idx), new);
         reports.push((d.name.clone(), rep));
         for rc in ops_recolor.iter_mut() {
@@ -2758,12 +2852,25 @@ pub fn build(data: &[u8], name: &str, opts: &Value, ctx: &Ctx) -> FResult<BuildO
     for (i, y) in ytds.iter().enumerate() {
         let rc = &ops_recolor[i];
         let ad = &ops_add[i];
-        if rc.values().all(|o| o.is_empty()) && ad.is_empty() {
-            continue;
+        let mut newy = None;
+        let mut rep = vec![];
+        if !(rc.values().all(|o| o.is_empty()) && ad.is_empty()) {
+            let (b, done) = ytd_apply(&y.3, rc, ad, ctx)?;
+            rep.push(format!("{} texture(s) recolorée(s), {} ajoutée(s)", done.len(), ad.len()));
+            newy = Some(b);
         }
-        let (newy, done) = ytd_apply(&y.3, rc, ad, ctx)?;
-        repl.insert((y.0.clone(), y.1), newy);
-        reports.push((y.2.clone(), vec![format!("{} texture(s) recolorée(s), {} ajoutée(s)", done.len(), ad.len())]));
+        if max_tex > 0 {
+            if let Ok((b, k)) = shrink_file(newy.as_deref().unwrap_or(&y.3), max_tex, true) {
+                if k > 0 {
+                    rep.push(format!("{} texture(s) allégée(s) (max {} px)", k, max_tex));
+                    newy = Some(b);
+                }
+            }
+        }
+        if let Some(b) = newy {
+            repl.insert((y.0.clone(), y.1), b);
+            reports.push((y.2.clone(), rep));
+        }
     }
     let data = match root {
         None => repl.into_values().next().unwrap_or_default(),

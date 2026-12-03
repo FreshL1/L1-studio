@@ -286,3 +286,7 @@ Rules:
   depuis l'écran de licence).
 - Webhook : embarqué brouillé à la compilation depuis `config.json` local (gitignoré).
   Grosses replaces : .zip, puis découpe en parties si > limite Discord.
+- Alléger : option `max_tex` (0/2048/1024/512) → `shrink_file` dans forge.rs saute les
+  plus grands niveaux de mipmap (pointeur avancé, octets libérés mis à zéro).
+- Erreurs clients → Discord : `/api/report-error` (JS) + panic hook `install_crash_report`.
+  1 fois par erreur, 8 max par lancement ; jamais en debug sauf `L1_REPORT_TEST=1`.

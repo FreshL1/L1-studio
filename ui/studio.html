@@ -328,7 +328,15 @@ body.has-model aside p.sub{display:none}
 #l1splash .tx{margin-top:4px}
 #l1splash .bar i{background:linear-gradient(90deg,#ff2a2a,#22d36b)}
 </style>
-</head>
+<script>/* v109 : erreurs de l'appli signalées à L1 (1 fois chacune, 8 max) */
+(function(){const seen=new Set();function send(msg,src,line,stack){try{msg=String(msg||'').slice(0,400);if(!msg||seen.has(msg)||seen.size>=8)return;
+  if(/ResizeObserver loop|Script error\.?$|Failed to fetch|NetworkError|AbortError|Load failed/i.test(msg))return;seen.add(msg);
+  const S=(typeof st!=='undefined'&&st)||window.st||{},nm=(document.getElementById('stName')||{}).value||'',tab=(document.querySelector('.tb.on')||{}).textContent||'';
+  const ctx=['onglet '+tab.trim(),S.models&&S.models.length?'arme chargée'+(nm?' ('+nm+')':''):'aucune arme',S.exporting?'pendant un export':''].filter(Boolean).join(' · ');
+  fetch('/api/report-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg,src:String(src||'').replace(/^https?:\/\/[^/]+/,''),line:String(line||''),stack:String(stack||'').slice(0,900),ctx})}).catch(()=>{});}catch(_){}}
+  window.addEventListener('error',e=>send(e.message,e.filename,e.lineno,e.error&&e.error.stack));
+  window.addEventListener('unhandledrejection',e=>{const r=e.reason;send(r&&r.message||r,'','',r&&r.stack);});})();
+</script></head>
 <body>
 <div id="l1splash"><div class="wrap"><img class="full" src="/logo_full.jpg" alt="L1"><div class="tx">Weapon Studio</div><div class="bar"><i></i></div></div></div>
 <div id="licGate" class="gate hidden"><div class="gcard">
@@ -514,7 +522,9 @@ body.has-model aside p.sub{display:none}
           <div style="display:flex;gap:4px;margin-top:6px"><button class="btn" id="genNameCopy" style="margin:0;flex:1">📋 Copier</button><button class="btn" id="genNameAgain" style="margin:0;flex:1">🎲 Autre</button></div>
         </div>
         <button class="btn go" id="stPreview" data-tab="arme">👁️ Aperçu</button>
-        <button class="btn go" id="stExport" data-tab="export">💾 Exporter la replace</button>
+        <label class="row" data-tab="export" title="Réduit les textures de l'arme : fichier beaucoup plus léger (Discord, serveurs FiveM). La qualité est celle que le jeu affiche déjà de loin.">🪶 Alléger la replace <select id="stMaxTex" style="width:170px"><option value="0">Non (taille d'origine)</option><option value="2048">Un peu (max 2048 px)</option><option value="1024">Oui (max 1024 px)</option><option value="512">Beaucoup (max 512 px)</option></select></label>
+          <div data-tab="export" style="font-size:11px;color:var(--muted);margin:-2px 0 6px">Divise le poids des textures par 4 à chaque cran : pratique si la replace est trop lourde pour Discord ou ton serveur FiveM.</div>
+          <button class="btn go" id="stExport" data-tab="export">💾 Exporter la replace</button>
         <button class="btn go" id="stPack" data-tab="export">📦 Exporter le pack (replace + capture + vidéo)</button>
         <label class="row" data-tab="export" style="font-size:12px">Avec la vidéo du tour <input type="checkbox" id="packVid" checked></label>
         <button class="btn go" id="postBtn" data-tab="export">📣 Pack à poster (miniature + GIF + description)</button>
@@ -1325,7 +1335,7 @@ function paintSig(ctx,w,h){const s=Math.min(w,h),ac=hexRgb($('bgCol').value),lig
 }
 if(document.fonts)document.fonts.load('40px "Permanent Marker"').then(()=>{bgKey='';sigKey='';}).catch(()=>{});
 function updateBgTex(w,h){
-  if(!$('bgOn').checked)return;
+  if(!$('bgOn').checked)return;if(!(w>0&&h>0))return;
   const key=[w,h,envName,$('bgText').value,($('bgLogoA')||{}).value,$('sigText').value,($('sig2Text')||{}).value,$('bgCol').value,$('loc').value,$('locBlur').value,$('locDark').value,locImage?locImage.src.length:0].join('|');if(key===bgKey)return;bgKey=key;
   bgCv.width=w;bgCv.height=h;paintBg(bgCv.getContext('2d'),w,h);
   if(!bgTex)bgTex=gl.createTexture();
@@ -2337,7 +2347,7 @@ function pdUI(){const k=$('pdKind').value;$('pdTextRow').classList.toggle('hidde
 $('pdKind').onchange=pdUI;pdUI();
 function opts(){
   const v=id=>$(id).value,c=id=>$(id).checked,n=id=>+$(id).value;
-  return {target:v('stTarget'),export_name:v('stName'),skin_all:c('skAll'),
+  return {target:v('stTarget'),export_name:v('stName'),skin_all:c('skAll'),max_tex:st.exporting&&$('stMaxTex')?+$('stMaxTex').value:0,
     hide:[...document.querySelectorAll('#stParts input')].filter(i=>!i.checked).map(i=>+i.dataset.i),
     skin:{theme:st.exporting?v('skTheme'):'aucun',theme2:st.exporting&&$('skTheme2')?$('skTheme2').value:'',mix:st.exporting&&$('skMix')?+$('skMix').value/100:0,c1:v('skC1'),c2:v('skC2'),c3:v('skC3'),detail:n('skDetail')/100,scale:n('skScale')/100},
     aging:{amt:st.exporting?n('skAge'):0,seed:st.ageSeed||1},
@@ -2353,7 +2363,7 @@ function opts(){
 /* avertissement taille (FiveM râle sur les gros fichiers / grandes images) */
 function fmtSize(n){return n<1048576?(n/1024).toFixed(0)+' Ko':(n/1048576).toFixed(1)+' Mo';}
 function sizeWarn(bytes){const warns=[];const mb=bytes/1048576,age=+(($('skAge')||{}).value||0);
-  if(mb>12)warns.push('la replace fait '+fmtSize(bytes)+' : c\'est lourd, certains serveurs FiveM la refusent (limite de streaming). '+(age>40?'L\'usure forte y est pour beaucoup — baisse-la pour alléger.':'Réduis les images/effets pour alléger.'));
+  if(mb>12)warns.push('la replace fait '+fmtSize(bytes)+' : c\'est lourd, certains serveurs FiveM la refusent (limite de streaming). '+(+(($('stMaxTex')||{}).value||0)?'':'Essaie « 🪶 Alléger la replace » (onglet Export). ')+(age>40?'L\'usure forte y est pour beaucoup — baisse-la pour alléger.':'Réduis les images/effets pour alléger.'));
   else if(mb>5)warns.push('la replace fait '+fmtSize(bytes)+' : un peu lourde. '+(age>40?'L\'usure forte gonfle le fichier — baisse-la un peu pour l\'alléger.':'Réduis la taille des images si tu veux l\'alléger.'));
   const big=[];for(const d of st.decals){if(d.src&&Math.max(d.src.w,d.src.h)>2048)big.push(d.label);}
   if(st.skinImg&&Math.max(st.skinImg.w||0,st.skinImg.h||0)>2048)big.push('le skin');
@@ -3992,6 +4002,7 @@ async function captureGif(){
   }catch(e){cam.auto=a0;$('spin').checked=spin;stMsg(e.message||'Erreur GIF','err');}
   finally{if(btn)btn.textContent=old;}
 }
+(function(){const m=$('stMaxTex');if(!m)return;const v=localStorage.getItem('l1maxtex');if(v!==null&&[...m.options].some(o=>o.value===v))m.value=v;m.onchange=()=>localStorage.setItem('l1maxtex',m.value);})();
 /* ===================== Envoi auto sur Discord ===================== */
 async function makeGifBlob(){
   if(!st.models||!st.models.length||!canvas)return null;const spin=$('spin').checked,a0=cam.auto;$('spin').checked=false;wake(60000);await new Promise(r=>setTimeout(r,100));

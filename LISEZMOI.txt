@@ -1,5 +1,14 @@
-L1 WEAPON STUDIO — VERSION 108 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 109 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 109 (replaces plus legeres)
+- Nouveau reglage "Alleger la replace" (onglet Export) : textures
+  reduites a 2048, 1024 ou 512 px. Le fichier devient 2 a 4 fois plus
+  leger : ideal pour Discord et les serveurs FiveM qui refusent les
+  replaces trop lourdes.
+- Les erreurs de l'appli sont signalees automatiquement a L1 pour
+  etre corrigees plus vite.
+- Petite correction d'affichage quand la fenetre est tres petite.
 
 NOUVEAU EN VERSION 108 (licences)
 - Securite des licences renforcee.

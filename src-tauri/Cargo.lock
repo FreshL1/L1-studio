@@ -1999,7 +1999,7 @@ dependencies = [
 
 [[package]]
 name = "l1-weapon-studio"
-version = "108.0.0"
+version = "109.0.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
