@@ -1,6 +1,13 @@
-L1 WEAPON STUDIO — VERSION 109 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 110 · EDITION PRO
 ===========================================
 
+NOUVEAU EN VERSION 110 (nouveau look)
+- Nouveau theme d'interface "L1 officiel" rouge et vert, active par
+  defaut (les autres themes restent dans l'onglet Decor).
+- Les boutons, onglets, cases et curseurs prennent la couleur du
+  theme choisi, avec des reflets et des animations plus doux.
+- Fleches animees sur les sections, champs actifs mis en valeur,
+  barre de defilement plus fine.
 NOUVEAU EN VERSION 109 (replaces plus legeres)
 - Nouveau reglage "Alleger la replace" (onglet Export) : textures
   reduites a 2048, 1024 ou 512 px. Le fichier devient 2 a 4 fois plus

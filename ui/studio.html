@@ -327,7 +327,28 @@ body.has-model aside p.sub{display:none}
 #l1splash .full{width:min(78vw,900px);height:auto;border-radius:16px;animation:l1pop .9s cubic-bezier(.2,1.3,.4,1) both;-webkit-mask-image:radial-gradient(ellipse at center,#000 55%,transparent 78%);mask-image:radial-gradient(ellipse at center,#000 55%,transparent 78%)}
 #l1splash .tx{margin-top:4px}
 #l1splash .bar i{background:linear-gradient(90deg,#ff2a2a,#22d36b)}
-</style>
+/* ===== v110 : look premium, accents qui suivent le thème ===== */
+:root{--accentSoft:color-mix(in srgb,var(--accent) 14%,transparent);--onAccent:#fff}
+.btn.go{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent))!important;border-color:color-mix(in srgb,var(--accent) 65%,#fff)!important;color:var(--onAccent)!important;text-shadow:0 1px 1px rgba(0,0,0,.18);box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 28%,transparent)!important;letter-spacing:.2px}
+.btn.go:hover{filter:brightness(1.07);box-shadow:0 8px 26px color-mix(in srgb,var(--accent) 42%,transparent)!important;transform:translateY(-1px)}
+.btn.go:active{transform:translateY(0);filter:brightness(.97)}
+.btn:not(.go):hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;filter:none!important}
+#tabbar .tb.on{color:var(--accent)!important;background:var(--accentSoft)!important;border-color:color-mix(in srgb,var(--accent) 35%,transparent)!important;box-shadow:inset 0 -2px 0 var(--accent),0 0 18px color-mix(in srgb,var(--accent) 16%,transparent)}
+#tabbar .tb{transition:color .15s,background .15s,box-shadow .2s}
+details.grp summary::before,details.grp[open] summary::before{content:''!important;display:inline-block;width:6px;height:6px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .2s ease;margin:0 4px 0 2px;flex:none}
+details.grp[open] summary::before{transform:rotate(45deg) translate(-1px,-1px)}
+details.grp summary:hover{background:var(--panel2)}
+details.grp[open]>*:not(summary){animation:l1open .22s ease both}
+@keyframes l1open{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+input[type=range]{accent-color:var(--accent)}
+aside::-webkit-scrollbar{width:8px}aside::-webkit-scrollbar-track{background:transparent}
+aside::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--line) 85%,#fff 0%);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 60%,var(--line));background-clip:padding-box}
+.brand .logo{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 4px 16px color-mix(in srgb,var(--accent) 30%,transparent)!important;border-radius:9px}
+#updBtn.has{border-color:var(--accent)!important}</style>
 <script>/* v109 : erreurs de l'appli signalées à L1 (1 fois chacune, 8 max) */
 (function(){const seen=new Set();function send(msg,src,line,stack){try{msg=String(msg||'').slice(0,400);if(!msg||seen.has(msg)||seen.size>=8)return;
   if(/ResizeObserver loop|Script error\.?$|Failed to fetch|NetworkError|AbortError|Load failed/i.test(msg))return;seen.add(msg);
@@ -625,7 +646,7 @@ body.has-model aside p.sub{display:none}
       <label class="row">Intensité du logo <input type="range" id="bgLogoA" min="0" max="100" value="70"></label>
       <label class="row">Signature <input type="text" id="sigText" value="By Fresh" maxlength="20" style="text-transform:none"></label>
       <label class="row">Sous la signature <input type="text" id="sig2Text" value=".gg/l1market" maxlength="28" style="text-transform:none;font-weight:600"></label>
-      <label class="row">Couleur <input type="color" id="bgCol" value="#3d82f6"></label>
+      <label class="row">Couleur <input type="color" id="bgCol" value="#ff2a3c"></label>
       <label class="row">Lieu en fond <select id="loc" style="width:140px"><optgroup label="Styles"><option value="armurerie" selected>Armurerie</option><option value="coffre">Coffre-fort</option><option value="cyber">Néon cyberpunk</option><option value="atelier">Atelier</option><option value="ruenuit">Rue de nuit</option><option value="carbone">Carbone</option><option value="beton">Béton</option><option value="briques">Briques</option><option value="marbre">Marbre noir</option><option value="camo">Camouflage</option><option value="synthwave">Synthwave</option><option value="rayons">Rayons</option><option value="hexa">Hexagones</option><option value="fumee">Fumée</option><option value="neon">Néon city</option><option value="desert">Désert</option><option value="bunker">Bunker</option><option value="podium">Podium studio</option><option value="studio_noir">Studio noir</option><option value="luxe">Luxe or</option><option value="aurora">Aurora</option><option value="sunset">Coucher de soleil</option><option value="vitrine">Vitrine verre</option><option value="projecteur">Projecteur</option><option value="nebuleuse">Nébuleuse</option><option value="braise">Braises</option></optgroup><optgroup label="Lieux"><option value="city">Ville (gratte-ciels)</option><option value="parking">Parking</option><option value="image">Mon image…</option><option value="none">Aucun</option></optgroup><optgroup label="Décors 3D"><option value="salon">Salon (3D)</option><option value="garage">Garage (3D)</option><option value="toit">Toit de nuit (3D)</option><option value="photo">Studio photo (3D)</option></optgroup></select></label>
       <button class="btn" id="locImgBtn" style="display:none">🖼️ Choisir une image (screen GTA)</button>
       <input type="file" id="locImg" accept="image/*">
@@ -644,7 +665,7 @@ body.has-model aside p.sub{display:none}
       <label class="row" style="margin-top:6px">Watermark sur les captures <input type="checkbox" id="wmOn"></label>
       <label class="row">Place du watermark <select id="wmPos" style="width:120px"><option value="br" selected>Bas droite</option><option value="bl">Bas gauche</option><option value="tr">Haut droite</option><option value="tl">Haut gauche</option></select></label>
       <label class="row">Taille du watermark <select id="wmSize" style="width:120px"><option value="s">Petit</option><option value="m" selected>Moyen</option><option value="l">Gros</option></select></label>
-      <label class="row" style="margin-top:6px">Thème de l'appli <select id="appTheme" style="width:140px"><option value="nuit">Bleu nuit</option><option value="rouge">Rouge L1</option><option value="violet">Violet néon</option><option value="matrix">Vert matrix</option><option value="or">Or luxe</option><option value="cyan">Cyan glacé</option><option value="clair">Clair</option></select></label>
+      <label class="row" style="margin-top:6px">Thème de l'appli <select id="appTheme" style="width:140px"><option value="l1">L1 officiel (rouge & vert)</option><option value="nuit">Bleu nuit</option><option value="rouge">Rouge L1</option><option value="violet">Violet néon</option><option value="matrix">Vert matrix</option><option value="or">Or luxe</option><option value="cyan">Cyan glacé</option><option value="clair">Clair</option></select></label>
       <label class="row">Couleur de l'interface</label>
       <div id="themeSeg" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
         <button class="themeDot" data-c="#3d82f6" title="Bleu azur" style="width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#3d82f6;cursor:pointer;padding:0"></button>
@@ -3806,6 +3827,7 @@ if($('skMix'))$('skMix').addEventListener('input',()=>{if($('skMixV'))$('skMixV'
 _mixUI();
 /* ===== Thèmes d'interface ===== */
 const L1_THEMES={
+ l1:{'--bg':'#0b0b0e','--panel':'#121216','--panel2':'#1a1a20','--line':'#2a2a33','--text':'#f1f1f4','--muted':'#9b9bab','--accent':'#ff2a3c','--accent2':'#22d36b','--ok':'#22d36b','--err':'#ff5d5d','--onAccent':'#ffffff'},
  nuit:{'--bg':'#141821','--panel':'#1b2029','--panel2':'#222a36','--line':'#2d3644','--text':'#e8ebf1','--muted':'#949db0','--accent':'#3d82f6','--accent2':'#7aa9ff','--ok':'#4cd28a','--err':'#ff5d5d'},
  rouge:{'--bg':'#17110f','--panel':'#211714','--panel2':'#2d1f1a','--line':'#452e28','--text':'#f1e9e7','--muted':'#b09a94','--accent':'#f6453d','--accent2':'#ff8a7a','--ok':'#4cd28a','--err':'#ff5d5d'},
  violet:{'--bg':'#16131f','--panel':'#1f1a2e','--panel2':'#2a2340','--line':'#3d3460','--text':'#efeaf7','--muted':'#a79db8','--accent':'#a24bff','--accent2':'#c98aff','--ok':'#4cd28a','--err':'#ff5d5d'},
@@ -3814,8 +3836,8 @@ const L1_THEMES={
  cyan:{'--bg':'#0f1619','--panel':'#141f23','--panel2':'#1a2c31','--line':'#284a52','--text':'#e7f0f1','--muted':'#94acb0','--accent':'#28c6d6','--accent2':'#86f0ff','--ok':'#4cd28a','--err':'#ff5d5d'},
  clair:{'--bg':'#f4f6fa','--panel':'#ffffff','--panel2':'#eef1f6','--line':'#d4dae4','--text':'#1b2029','--muted':'#5a6475','--accent':'#3d82f6','--accent2':'#2a5fd0','--ok':'#1fa365','--err':'#e03b3b'}
 };
-function applyL1Theme(k){const t=L1_THEMES[k]||L1_THEMES.nuit,r=document.documentElement.style;for(const p in t)r.setProperty(p,t[p]);try{localStorage.setItem('l1theme',k);}catch(_){}}
-(function(){let k='nuit';try{k=localStorage.getItem('l1theme')||'nuit';}catch(_){}if(!L1_THEMES[k])k='nuit';if($('appTheme'))$('appTheme').value=k;applyL1Theme(k);})();
+function applyL1Theme(k){const t=L1_THEMES[k]||L1_THEMES.l1,r0=document.documentElement.style;r0.setProperty('--onAccent',(k==='or'||k==='cyan'||k==='matrix')?'#0b0c10':'#ffffff');const r=r0;for(const p in t)r.setProperty(p,t[p]);try{localStorage.setItem('l1theme',k);}catch(_){}}
+(function(){let k='l1';try{k=localStorage.getItem('l1theme')||'l1';if(!localStorage.getItem('l1theme_v110')){localStorage.setItem('l1theme_v110','1');if(k==='nuit')k='l1';}}catch(_){}if(!L1_THEMES[k])k='l1';if($('appTheme'))$('appTheme').value=k;applyL1Theme(k);})();
 if($('appTheme'))$('appTheme').onchange=()=>applyL1Theme($('appTheme').value);
 
 /* ===== v101 : finitions esthétiques ===== */
