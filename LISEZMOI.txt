@@ -1,5 +1,10 @@
-L1 WEAPON STUDIO — VERSION 103 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 104 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 104 (securite)
+- Protection renforcee de la liaison Discord.
+- Rappel v103 : ambiances Neon/Dore/Drama/Clair reparees, exports
+  envoyes sur Discord, import de chaines en masse, logo L1 sur le bureau.
 
 NOUVEAU EN VERSION 103 (corrections + chaines)
 - Corrige l'ecran noir des ambiances Neon, Dore, Drama et Clair.

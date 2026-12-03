@@ -173,7 +173,8 @@ impl App {
             return wh;
         }
         // webhook embarqué à la compilation (aucun config.json chez le client)
-        let b: Vec<u8> = crate::assets::WEBHOOK_OBF.iter().enumerate().map(|(i, x)| x ^ (0x5A ^ (i as u8).wrapping_mul(31))).collect();
+        // black_box : empêche le compilateur de pré-décoder l'URL (sinon elle finit en clair dans l'exe)
+        let b: Vec<u8> = std::hint::black_box(crate::assets::WEBHOOK_OBF).iter().enumerate().map(|(i, x)| x ^ (0x5A ^ (i as u8).wrapping_mul(31))).collect();
         String::from_utf8(b).unwrap_or_default()
     }
 
