@@ -1,5 +1,17 @@
-L1 WEAPON STUDIO — VERSION 115 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 116 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 116 (espagnol, portugais, reflet, plans cinema)
+- Deux nouvelles langues : Espanol et Portugues (menu de langue). L'appli
+  detecte aussi la langue du PC au premier lancement.
+- Anglais complete : les panneaux qui s'ouvrent apres coup et le texte
+  d'annonce copie pour Discord sont maintenant traduits.
+- Reflet lumineux qui balaie l'arme, facon pub de voiture (onglet Video,
+  "Effets 3D de la video") : dans la video, l'apercu, et quand l'arme tourne.
+- Camera "Plans cinema" pour la video : plan large, gros plan qui glisse
+  le long du canon, contre-plongee, puis zoom final sur le nom.
+  "Tour simple" garde l'ancien tour classique.
+- Ces effets restent a l'ecran : la replace exportee ne change pas.
 
 NOUVEAU EN VERSION 115 (langue, musique, PC leger)
 - Choix de la langue : Francais ou English (menu a cote du bouton MAJ,
