@@ -1736,12 +1736,16 @@ fn desktop_icon(app: &App, updated: bool) {
             "$d=[Environment]::GetFolderPath('Desktop');$e='{exe}';\
              if({first} -and ((Split-Path $e) -ne $d)){{$s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d 'L1 Weapon Studio.lnk'));\
              $s.TargetPath=$e;$s.WorkingDirectory=(Split-Path $e);$s.IconLocation=$e+',0';$s.Description='L1 Weapon Studio';$s.Save()}};\
+             try{{Add-Type -Namespace L1 -Name S -MemberDefinition '[DllImport(\"shell32.dll\",CharSet=CharSet.Unicode)] public static extern void SHChangeNotify(int e,uint f,string a,IntPtr b);';\
+             [L1.S]::SHChangeNotify(0x2000,5,$e,[IntPtr]::Zero);\
+             Get-ChildItem $d -Filter *.lnk|%{{[L1.S]::SHChangeNotify(0x2000,5,$_.FullName,[IntPtr]::Zero)}};\
+             [L1.S]::SHChangeNotify(0x08000000,0,$null,[IntPtr]::Zero)}}catch{{}};\
              ie4uinit.exe -show",
             exe = exe,
             first = if first { "$true" } else { "$false" }
         );
         let _ = std::process::Command::new("powershell.exe")
-            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", &base64::engine::general_purpose::STANDARD.encode(ps.encode_utf16().flat_map(|u| u.to_le_bytes()).collect::<Vec<u8>>())])
             .creation_flags(NO_WINDOW)
             .spawn();
     }

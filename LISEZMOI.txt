@@ -1,5 +1,9 @@
-L1 WEAPON STUDIO — VERSION 105 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 106 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 106 (logo L1 sur le bureau)
+- Apres une mise a jour, Windows affiche tout de suite le nouveau logo L1
+  sur l'icone de l'appli (avant il gardait l'ancienne en memoire).
 
 NOUVEAU EN VERSION 105 (envoi Discord des grosses replaces)
 - Les replaces trop lourdes pour Discord (plus de 10 Mo) ne sont plus
