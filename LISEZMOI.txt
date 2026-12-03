@@ -1,6 +1,18 @@
-L1 WEAPON STUDIO — VERSION 96 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 97 · EDITION PRO
 ===========================================
 
+NOUVEAU EN VERSION 97 (appli reecrite en Rust : un seul .exe)
+- L1 Weapon Studio est maintenant UN SEUL fichier : L1WeaponStudio.exe.
+  Plus besoin d'installer Python, plus de Lancer.bat ni de console
+  noire : double-clique sur l'exe et c'est parti.
+- Appli bien plus legere et rapide (moteur reecrit en Rust).
+- L'export est maintenant fidele a l'apercu : le skin, l'usure, les
+  peintures et les stickers que tu vois sont exactement ceux exportes.
+- Tes projets, looks, images, formes, polices et ta licence sont
+  repris automatiquement (meme dossier qu'avant).
+- Webhook Discord : place ton config.json a cote de L1WeaponStudio.exe.
+- Mise a jour en 1 clic : le bouton "🔄 MAJ" accepte le nouvel exe
+  (ou un .l1up qui le contient), puis bouton "Redemarrer".
 NOUVEAU EN VERSION 96 (mise a jour en 1 clic DANS l'appli)
 - Nouveau bouton "🔄 MAJ" en haut a gauche. Pour mettre a jour, il
   suffit de cliquer dessus et de choisir le fichier de mise a jour

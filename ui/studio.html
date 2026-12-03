@@ -300,7 +300,7 @@
 <div id="licPop" class="lpop hidden"></div>
 <div class="app">
   <aside>
-    <header class="brand"><div class="logo">L1</div><div class="bt"><div class="bn">L1 <span>Weapon Studio</span></div><div class="bv">Version 96 · Édition Pro</div></div>
+    <header class="brand"><div class="logo">L1</div><div class="bt"><div class="bn">L1 <span>Weapon Studio</span></div><div class="bv">Version 97 · Édition Pro</div></div>
       <button class="licb" id="homeBtn" title="Écran d'accueil" style="margin-right:6px">🏠 Accueil</button>
       <button class="licb" id="tutoBtn" title="Revoir le tutoriel" style="margin-right:6px">❓ Tuto</button>
       <button class="licb" id="aideBtn" title="Aide : à quoi sert chaque fonction" style="margin-right:6px">📖 Aide</button>
@@ -2721,7 +2721,7 @@ function removeBg(p,W,H,f){const [R,G,B]=hexRgb(f.bgCol);const t0=f.bgTol*2.2,sf
   for(let it=0;it<f.bgShrink;it++){const A=new Uint8Array(N);for(let i=0;i<N;i++)A[i]=p[i*4+3];
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;let m=A[i];if(!m)continue;
       if(x>0)m=Math.min(m,A[i-1]);if(x<W-1)m=Math.min(m,A[i+1]);if(y>0)m=Math.min(m,A[i-W]);if(y<H-1)m=Math.min(m,A[i+W]);p[i*4+3]=m;}}}
-/* découpe IA via remove.bg (proxy studio.py côté PC pour éviter CORS + garder la clé locale) */
+/* découpe IA via remove.bg (proxy local côté PC pour éviter CORS + garder la clé locale) */
 async function aiRemoveBg(d){
   let key=(localStorage.getItem('l1rbgkey')||'').trim();
   if(!key){key=(prompt('Colle ta clé API remove.bg (gratuite : remove.bg → compte → API Key).\nElle est enregistrée sur ton PC pour la prochaine fois.')||'').trim();
@@ -3688,11 +3688,11 @@ if($('skSearch'))$('skSearch').addEventListener('input',filterGallery);
 /* ===== Mise à jour en 1 clic (fichier) ===== */
 if($('updBtn'))$('updBtn').onclick=()=>{if($('updFile'))$('updFile').click();};
 if($('updFile'))$('updFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
-  const go=await new Promise(res=>{if(typeof l1Modal==='function')l1Modal('Mettre à jour l\'appli ?','<p>Fichier : <b>'+f.name+'</b></p><p>L\'appli va s\'actualiser, puis il faudra la relancer.</p>',[{label:'Annuler',onClick:()=>res(false)},{label:'Mettre à jour',primary:true,onClick:()=>res(true)}]);else res(confirm('Appliquer la mise à jour « '+f.name+' » ?'));});
+  const go=await new Promise(res=>{if(typeof l1Modal==='function')l1Modal('Mettre à jour l\'appli ?','<p>Fichier : <b>'+f.name+'</b></p><p>Le nouvel <b>L1WeaponStudio.exe</b> va remplacer l\'ancien, puis l\'appli redémarre.</p>',[{label:'Annuler',onClick:()=>res(false)},{label:'Mettre à jour',primary:true,onClick:()=>res(true)}]);else res(confirm('Appliquer la mise à jour « '+f.name+' » ?'));});
   if(!go)return;
   try{stMsg('⏳ Application de la mise à jour…');const r=await fetch('/api/apply-update',{method:'POST',body:await f.arrayBuffer()});const j=await r.json().catch(()=>({}));
-    if(j&&j.ok){const body='<p>'+j.count+' fichier(s) mis à jour ✓</p><p><b>Ferme complètement l\'appli</b> (la fenêtre + la console noire) puis relance-la avec <b>Lancer.bat</b> pour voir la nouvelle version.</p>';
-      if(typeof l1Modal==='function')l1Modal('Mise à jour appliquée ✓',body,[{label:'OK',primary:true}]);else stMsg('Mise à jour appliquée ✓ — relance l\'appli avec Lancer.bat.','ok');}
+    if(j&&j.ok){const body='<p>Mise à jour installée ✓</p><p>Clique sur <b>Redémarrer</b> (ou ferme puis rouvre <b>L1WeaponStudio.exe</b>) pour lancer la nouvelle version.</p>';const rs=()=>{fetch('/api/restart',{method:'POST'}).catch(()=>{});stMsg('⏳ Redémarrage…');};
+      if(typeof l1Modal==='function')l1Modal('Mise à jour appliquée ✓',body,[{label:'Plus tard'},{label:'Redémarrer',primary:true,onClick:rs}]);else{stMsg('Mise à jour appliquée ✓ — redémarrage…','ok');rs();}}
     else stMsg('Mise à jour refusée : '+((j&&j.error)||'fichier invalide'),'err');}
   catch(err){stMsg('Mise à jour impossible : '+err.message,'err');}};
 /* ===== Mélangeur de 2 styles ===== */

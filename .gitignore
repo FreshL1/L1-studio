@@ -24,3 +24,7 @@ __pycache__/
 *.pyc
 graphify-out/
 .claude/settings.local.json
+
+# --- Rust / Tauri ---
+!src-tauri/dist/
+src-tauri/target/
