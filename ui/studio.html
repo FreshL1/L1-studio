@@ -283,9 +283,42 @@
   .l1modal-box{animation:l1pop .24s cubic-bezier(.2,.8,.3,1) both}
   details.grp summary{transition:background .12s}
   .licb{transition:background .12s,border-color .12s,color .12s,transform .08s}.licb:hover{transform:translateY(-1px);color:var(--text)}
+
+/* ===== v101 : finitions esthétiques ===== */
+@font-face{font-family:'Inter';src:url('/fonts/InterUI-Regular.otf');font-weight:400;font-display:swap}
+@font-face{font-family:'Inter';src:url('/fonts/InterUI-Medium.otf');font-weight:500;font-display:swap}
+@font-face{font-family:'Inter';src:url('/fonts/InterUI-SemiBold.otf');font-weight:600;font-display:swap}
+@font-face{font-family:'Inter';src:url('/fonts/InterUI-Bold.otf');font-weight:700 800;font-display:swap}
+@font-face{font-family:'Inter';src:url('/fonts/InterDisplay-Black.otf');font-weight:900;font-display:swap}
+button,input,select,textarea{font-family:inherit}
+.brand{flex-wrap:wrap;row-gap:8px}
+.brand .hbar{order:3;width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.brand .hbar .licb{max-width:none;margin:0!important;text-align:center;padding:6px 4px;transition:border-color .15s,color .15s,background .15s,transform .1s}
+.brand .hbar .licb:hover{border-color:var(--accent);color:var(--text);transform:translateY(-1px)}
+#updBtn.has{border-color:var(--accent);color:var(--text)}
+#updBtn.has::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff5d5d;margin-left:5px;vertical-align:middle;box-shadow:0 0 6px #ff5d5d}
+#msg{transition:opacity .5s ease,transform .5s ease}
+body.has-model aside p.sub{display:none}
+.sec,.studio{transition:border-color .2s ease}
+.sec:hover,.studio:hover{border-color:var(--line2)!important}
+.tb{transition:color .15s ease,background .15s ease}
+#skGallery button{transition:transform .12s ease,box-shadow .12s ease}
+.l1modal-ov{animation:l1fade .18s ease both}
+.l1modal-box{animation:l1rise .22s cubic-bezier(.2,1.2,.4,1) both}
+#l1splash{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#16213a,#0b0d12 70%);transition:opacity .55s ease}
+#l1splash.out{opacity:0;pointer-events:none}
+#l1splash .lg{font:italic 900 104px/1 "Arial Black",Impact,sans-serif;color:transparent;background:linear-gradient(180deg,#b5d0ff,#3d82f6 55%,#1d4fa8);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 26px rgba(61,130,246,.55));text-align:center;animation:l1pop .9s cubic-bezier(.2,1.4,.4,1) both}
+#l1splash .tx{margin-top:12px;text-align:center;color:#9aa3b5;font:600 12px/1 InterUI,sans-serif;letter-spacing:5px;text-transform:uppercase;animation:l1fade .9s .25s both}
+#l1splash .bar{width:170px;height:3px;border-radius:3px;background:#1f2633;margin:20px auto 0;overflow:hidden}
+#l1splash .bar i{display:block;height:100%;width:40%;background:#3d82f6;border-radius:3px;animation:l1load 1s ease-in-out infinite}
+@keyframes l1pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes l1fade{from{opacity:0}to{opacity:1}}
+@keyframes l1rise{from{transform:translateY(10px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+@keyframes l1load{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
 </style>
 </head>
 <body>
+<div id="l1splash"><div><div class="lg">L1</div><div class="tx">Weapon Studio</div><div class="bar"><i></i></div></div></div>
 <div id="licGate" class="gate hidden"><div class="gcard">
   <div class="glogo">L1</div>
   <h2>Activer <span>L1 Weapon Studio</span></h2>
@@ -301,13 +334,13 @@
 <div class="app">
   <aside>
     <header class="brand"><div class="logo">L1</div><div class="bt"><div class="bn">L1 <span>Weapon Studio</span></div><div class="bv">Version 97 · Édition Pro</div></div>
-      <button class="licb" id="homeBtn" title="Écran d'accueil" style="margin-right:6px">🏠 Accueil</button>
-      <button class="licb" id="tutoBtn" title="Revoir le tutoriel" style="margin-right:6px">❓ Tuto</button>
-      <button class="licb" id="aideBtn" title="Aide : à quoi sert chaque fonction" style="margin-right:6px">📖 Aide</button>
-      <button class="licb" id="updBtn" title="Appliquer un fichier de mise à jour" style="margin-right:6px">🔄 MAJ</button>
       <input type="file" id="updFile" accept=".l1up,.zip,.exe" style="display:none">
-      <button class="licb" id="licBadge" title="Ta licence">Licence…</button></header>
-    <div style="display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:12.5px;color:var(--muted)">🎨 Thème de l'appli <select id="appTheme" style="flex:1"><option value="nuit">Bleu nuit</option><option value="rouge">Rouge L1</option><option value="violet">Violet néon</option><option value="matrix">Vert matrix</option><option value="or">Or luxe</option><option value="cyan">Cyan glacé</option><option value="clair">Clair</option></select></div>
+      <button class="licb" id="licBadge" title="Ta licence">Licence…</button>
+      <div class="hbar">
+      <button class="licb" id="homeBtn" title="Écran d'accueil">🏠 Accueil</button>
+      <button class="licb" id="tutoBtn" title="Revoir le tutoriel">❓ Tuto</button>
+      <button class="licb" id="aideBtn" title="Aide : à quoi sert chaque fonction">📖 Aide</button>
+      <button class="licb" id="updBtn" title="Vérifier les mises à jour">🔄 MAJ</button></div></header>
     <p class="sub">Importe une replace (.rpf) ou un modèle (.ydr), personnalise-la, regarde le rendu en 3D et exporte-la. Tout reste sur ton PC.</p>
 
     <div class="drop" id="drop">
@@ -567,6 +600,7 @@
       <h2>Décor</h2>
       <label class="row">Fond + présentoir <input type="checkbox" id="bgOn" checked></label>
       <label class="row">Texte du fond <input type="text" id="bgText" value="L1" maxlength="12"></label>
+      <label class="row">Intensité du logo <input type="range" id="bgLogoA" min="0" max="100" value="70"></label>
       <label class="row">Signature <input type="text" id="sigText" value="By Fresh" maxlength="20" style="text-transform:none"></label>
       <label class="row">Sous la signature <input type="text" id="sig2Text" value=".gg/l1market" maxlength="28" style="text-transform:none;font-weight:600"></label>
       <label class="row">Couleur <input type="color" id="bgCol" value="#3d82f6"></label>
@@ -588,7 +622,8 @@
       <label class="row" style="margin-top:6px">Watermark sur les captures <input type="checkbox" id="wmOn"></label>
       <label class="row">Place du watermark <select id="wmPos" style="width:120px"><option value="br" selected>Bas droite</option><option value="bl">Bas gauche</option><option value="tr">Haut droite</option><option value="tl">Haut gauche</option></select></label>
       <label class="row">Taille du watermark <select id="wmSize" style="width:120px"><option value="s">Petit</option><option value="m" selected>Moyen</option><option value="l">Gros</option></select></label>
-      <label class="row" style="margin-top:6px">Couleur de l'interface</label>
+      <label class="row" style="margin-top:6px">Thème de l'appli <select id="appTheme" style="width:140px"><option value="nuit">Bleu nuit</option><option value="rouge">Rouge L1</option><option value="violet">Violet néon</option><option value="matrix">Vert matrix</option><option value="or">Or luxe</option><option value="cyan">Cyan glacé</option><option value="clair">Clair</option></select></label>
+      <label class="row">Couleur de l'interface</label>
       <div id="themeSeg" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
         <button class="themeDot" data-c="#3d82f6" title="Bleu azur" style="width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#3d82f6;cursor:pointer;padding:0"></button>
         <button class="themeDot" data-c="#22b8cf" title="Cyan" style="width:26px;height:26px;border-radius:50%;border:2px solid transparent;background:#22b8cf;cursor:pointer;padding:0"></button>
@@ -1237,6 +1272,7 @@ function paintBg(ctx,w,h){
     ctx.translate(w/2,h/2);ctx.rotate(-.35);const step=ctx.measureText(txt).width+fs2*2.2,row=fs2*2.3,R=Math.hypot(w,h)/2+step;
     for(let y=-R,i=0;y<R;y+=row,i++)for(let x=-R;x<R;x+=step)ctx.fillText(txt,x+(i%2)*step/2,y);
     ctx.restore();
+    ctx.save();ctx.globalAlpha=$('bgLogoA')?+$('bgLogoA').value/100:1;
     let fs=h*.52;ctx.font=`italic 900 ${fs}px ${FONT}`;let tw=ctx.measureText(txt).width;
     if(tw>w*.86){fs*=w*.86/tw;ctx.font=`italic 900 ${fs}px ${FONT}`;tw=ctx.measureText(txt).width;}
     const cx=w/2,cy=h*.42;
@@ -1247,6 +1283,7 @@ function paintBg(ctx,w,h){
     const bw=tw*.55,by=cy+fs*.47,bh=Math.max(2,fs*.02);
     g=ctx.createLinearGradient(cx-bw/2,0,cx+bw/2,0);g.addColorStop(0,rgba(ac,0));g.addColorStop(.5,rgba(ac,.95));g.addColorStop(1,rgba(ac,0));
     ctx.fillStyle=g;ctx.fillRect(cx-bw/2,by,bw,bh);
+    ctx.restore();
   }
   g=ctx.createRadialGradient(w/2,h*.45,s*.3,w/2,h*.45,Math.hypot(w,h)*.62);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.6)');
   ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
@@ -1273,7 +1310,7 @@ function paintSig(ctx,w,h){const s=Math.min(w,h),ac=hexRgb($('bgCol').value),lig
 if(document.fonts)document.fonts.load('40px "Permanent Marker"').then(()=>{bgKey='';sigKey='';}).catch(()=>{});
 function updateBgTex(w,h){
   if(!$('bgOn').checked)return;
-  const key=[w,h,envName,$('bgText').value,$('sigText').value,($('sig2Text')||{}).value,$('bgCol').value,$('loc').value,$('locBlur').value,$('locDark').value,locImage?locImage.src.length:0].join('|');if(key===bgKey)return;bgKey=key;
+  const key=[w,h,envName,$('bgText').value,($('bgLogoA')||{}).value,$('sigText').value,($('sig2Text')||{}).value,$('bgCol').value,$('loc').value,$('locBlur').value,$('locDark').value,locImage?locImage.src.length:0].join('|');if(key===bgKey)return;bgKey=key;
   bgCv.width=w;bgCv.height=h;paintBg(bgCv.getContext('2d'),w,h);
   if(!bgTex)bgTex=gl.createTexture();
   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,bgTex);
@@ -3710,7 +3747,7 @@ if($('updFile'))$('updFile').onchange=async e=>{const f=e.target.files&&e.target
   }
   window.l1CheckUpdate=function(manual){return fetch('/api/update-check').then(r=>r.json()).then(j=>{
     if(!j||!j.available){if(manual){const v=j&&j.current?' (v'+esc(String(j.current).split('.')[0])+')':'';if(j&&j.error)l1Modal('Mise à jour','<p>Impossible de vérifier les mises à jour : '+esc(j.error)+'.</p><p>Vérifie ta connexion internet puis réessaie.</p>',[{label:'OK',primary:true}]);else l1Modal('Mise à jour','<p>Tu as déjà la dernière version ✓'+v+'</p>',[{label:'OK',primary:true}]);}return false;}
-    if(!manual&&sessionStorage.getItem('l1upd_later')===j.latest)return true;
+    if($('updBtn'))$('updBtn').classList.add('has');if(!manual&&sessionStorage.getItem('l1upd_later')===j.latest)return true;
     const notes=esc(j.notes).replace(/\*\*|`/g,'').replace(/\r?\n/g,'<br>').slice(0,1500);
     l1Modal('🔄 Nouvelle version disponible','<p>La version <b>'+esc(j.latest)+'</b> est sortie (tu as la v'+esc(String(j.current).split('.')[0])+').</p>'+(notes?'<div style="max-height:200px;overflow:auto;opacity:.85;font-size:12px;margin-top:8px">'+notes+'</div>':'')+'<p style="margin-top:8px">Ton travail en cours est sauvegardé avant le redémarrage.</p>',
       [{label:'Plus tard',onClick:()=>sessionStorage.setItem('l1upd_later',j.latest)},{label:'Mettre à jour',primary:true,onClick:()=>installUpd(j)}]);
@@ -3739,6 +3776,18 @@ const L1_THEMES={
 function applyL1Theme(k){const t=L1_THEMES[k]||L1_THEMES.nuit,r=document.documentElement.style;for(const p in t)r.setProperty(p,t[p]);try{localStorage.setItem('l1theme',k);}catch(_){}}
 (function(){let k='nuit';try{k=localStorage.getItem('l1theme')||'nuit';}catch(_){}if(!L1_THEMES[k])k='nuit';if($('appTheme'))$('appTheme').value=k;applyL1Theme(k);})();
 if($('appTheme'))$('appTheme').onchange=()=>applyL1Theme($('appTheme').value);
+
+/* ===== v101 : finitions esthétiques ===== */
+(function(){const s=$('l1splash');if(!s)return;let done=false;const go=()=>{if(done)return;done=true;setTimeout(()=>{s.classList.add('out');setTimeout(()=>s.remove(),650);},Math.max(0,900-performance.now()));};
+  if(document.readyState==='complete')go();else window.addEventListener('load',go);setTimeout(go,4000);})();
+(function(){const m=$('msg');if(!m)return;let t1,t2;new MutationObserver(()=>{clearTimeout(t1);clearTimeout(t2);m.style.opacity='';m.style.transform='';m.style.display='';
+  if(m.classList.contains('ok')){const d=(m.textContent||'').length>80?9000:3500;t1=setTimeout(()=>{m.style.opacity='0';m.style.transform='translateY(-4px)';t2=setTimeout(()=>{m.style.display='none';},520);},d);}
+}).observe(m,{attributes:true,attributeFilter:['class'],childList:true,characterData:true,subtree:true});})();
+let _introAbort=false;['pointerdown','wheel'].forEach(ev=>window.addEventListener(ev,()=>{_introAbort=true;},{capture:true,passive:true}));
+function introSweep(){if(window.__keepCam||window.__batch||!scene)return;_introAbort=false;const y1=cam.yaw,d1=cam.dist,y0=y1-1.05,d0=d1*1.3,t0=performance.now(),T=1400,ease=u=>1-Math.pow(1-u,3);
+  (function step(){if(_introAbort)return;const u=Math.min(1,(performance.now()-t0)/T),e=ease(u);cam.yaw=y0+(y1-y0)*e;cam.dist=d0+(d1-d0)*e;wake(250);if(u<1)requestAnimationFrame(step);})();}
+(function(){const prev=handleFile;handleFile=async function(f){const weapon=f&&!st.skipOpen&&/\.(rpf|ydr)$/i.test(f.name||'');const r=await prev.apply(this,arguments);
+  if(weapon&&st.models&&st.models.length){document.body.classList.add('has-model');setTimeout(introSweep,60);}return r;};})();
 /* ===== Générateur de nom + description de vente ===== */
 const GN_ADJ=['Venom','Toxic','Golden','Royal','Shadow','Neon','Blood','Chrome','Savage','Apex','Inferno','Frost','Cyber','Phantom','Elite','Midnight','Crimson','Platinum','Hyper','Ghost','Viper','Reaper','Thunder','Obsidian','Diamond','Nova','Rogue','Titan','Vortex','Royale'];
 const GN_NOUN=['Reaper','Viper','Strike','Fury','Hunter','Beast','Blade','Storm','Wolf','Serpent','Phoenix','Demon','King','Legend','Hydra','Falcon','Cobra','Raptor','Specter','Warden','Hawk','Panther','Dragon','Shark','Raven'];

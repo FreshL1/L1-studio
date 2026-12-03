@@ -1,6 +1,6 @@
 [package]
 name = "l1-weapon-studio"
-version = "100.0.0"
+version = "101.0.0"
 description = "L1 Weapon Studio - createur de replaces d'armes FiveM / GTA V"
 authors = ["Fresh"]
 edition = "2021"

@@ -1,6 +1,17 @@
-L1 WEAPON STUDIO — VERSION 100 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 101 · EDITION PRO
 ===========================================
 
+NOUVEAU EN VERSION 101 (look plus propre)
+- Ecran de demarrage anime avec le logo L1.
+- En-tete rangé : logo + licence en haut, puis une barre Accueil /
+  Tuto / Aide / MAJ. Une pastille rouge apparait sur MAJ quand une
+  nouvelle version est disponible.
+- Petit tour de camera quand tu ouvres une arme.
+- Nouveau reglage "Intensite du logo" (onglet Decor) : le grand L1 du
+  fond est plus discret par defaut pour mettre l'arme en valeur.
+- Le message "Charge" disparait tout seul, le texte d'intro se cache
+  une fois l'arme ouverte, le choix du theme est dans l'onglet Decor.
+- Police corrigee dans le tuto et les fenetres, animations plus douces.
 NOUVEAU EN VERSION 100 (version 100 !)
 - Apres chaque mise a jour, une fenetre "Mise a jour installee"
   te montre ce qui a change dans la nouvelle version.
