@@ -104,8 +104,39 @@ fn res(ok: bool, reason: Option<&str>, info: &Map<String, Value>) -> Value {
     Value::Object(m)
 }
 
+// ------------------------------------------------------------------ clés bloquées à distance
+// Liste des n° de clé bloqués (revoked.txt sur GitHub, gardée en copie sur le PC).
+static REVOKED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// Lit un revoked.txt : un n° de clé (6 caractères hexa) par ligne, « # » = commentaire.
+pub fn parse_revoked(txt: &str) -> Vec<String> {
+    txt.lines()
+        .filter_map(|l| l.split('#').next())
+        .filter_map(|l| l.split_whitespace().next())
+        .map(|t| t.to_lowercase())
+        .filter(|t| t.len() == 6 && t.chars().all(|c| c.is_ascii_hexdigit()))
+        .collect()
+}
+pub fn set_revoked(ids: Vec<String>) {
+    *REVOKED.lock().unwrap() = ids;
+}
+fn is_revoked(id: &str) -> bool {
+    !id.is_empty() && REVOKED.lock().unwrap().iter().any(|r| r == &id.to_lowercase())
+}
+
 /// Vérifie une clé. Renvoie {ok, reason, name, plan, issued, expires, …}.
 pub fn read_key(key: &str, day: Option<NaiveDate>) -> Value {
+    let mut r = read_key_raw(key, day);
+    let id = r.get("id").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    if r["ok"].as_bool().unwrap_or(false) && is_revoked(&id) {
+        r["ok"] = json!(false);
+        r["revoked"] = json!(true);
+        r["reason"] = json!("Cette licence a été désactivée. Contacte L1 sur Discord : .gg/l1market");
+    }
+    r
+}
+
+fn read_key_raw(key: &str, day: Option<NaiveDate>) -> Value {
     let k: String = key.split_whitespace().collect();
     if !k.to_uppercase().starts_with(PREFIX) {
         return json!({"ok": false, "reason": "Ce n'est pas une clé L1 Weapon Studio."});

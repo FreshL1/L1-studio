@@ -1,5 +1,9 @@
-L1 WEAPON STUDIO — VERSION 107 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 108 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 108 (licences)
+- Securite des licences renforcee.
+- Corrections et petites ameliorations.
 
 NOUVEAU EN VERSION 107 (plein de nouveaux effets)
 - 8 nouveaux styles de skin (visibles en jeu) : Nid d'abeille, Vagues,

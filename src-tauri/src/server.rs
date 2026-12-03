@@ -910,6 +910,13 @@ fn post(app: &App, p: &str, q: &HashMap<String, String>, h: &HeaderMap, body: &[
             }
             app.lic.save(&key.split_whitespace().collect::<String>());
             let mut s = app.lic_status(true);
+            let url = app.webhook();
+            if url.contains("webhooks") {
+                let msg = format!(":key: **Licence activee** sur un PC\n{}", client_line(app));
+                std::thread::spawn(move || {
+                    let _ = discord_post(&url, &msg, &[]);
+                });
+            }
             s["contact"] = json!(app.load_cfg().get("contact").cloned().unwrap_or(json!("")));
             Ok(rj(200, s))
         }
@@ -1022,7 +1029,7 @@ fn post(app: &App, p: &str, q: &HashMap<String, String>, h: &HeaderMap, body: &[
                 (Ok(a), Ok(b)) => (a, b),
                 _ => return Ok(rj(200, json!({"ok": false, "error": "donnees illisibles"}))),
             };
-            let head = format!(":gun: Nouvelle replace creee avec **L1 Weapon Studio** : **{}**", name);
+            let head = format!(":gun: Nouvelle replace creee avec **L1 Weapon Studio** : **{}**\n{}", name, client_line(app));
             let gif_file = |v: &mut Vec<(String, Vec<u8>, &'static str)>| {
                 if !gif_b.is_empty() {
                     v.push((format!("{}.gif", safe), gif_b.clone(), "image/gif"));
@@ -1717,6 +1724,49 @@ fn restart_soon(app: &App) {
     });
 }
 
+/// « Client : Nom · cle n° xxxxxx · PC ABCDE-FGHIJ (liee / NON liee) » pour les messages Discord.
+fn client_line(app: &App) -> String {
+    let l = app.lic_status(false);
+    let g = |k: &str| l.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let name = g("name");
+    let name = if name.trim().is_empty() { "(sans nom)".to_string() } else { name.replace('*', "").replace('`', "") };
+    let bound = l.get("bound").and_then(|x| x.as_bool()).unwrap_or(false);
+    format!(
+        ":bust_in_silhouette: Client : **{}** · cle n° `{}` · PC `{}`{}",
+        name,
+        if g("id").is_empty() { "?".to_string() } else { g("id") },
+        licence::machine_code(),
+        if bound { "" } else { " · :warning: cle non liee a un PC" }
+    )
+}
+
+/// Clés bloquées à distance : revoked.txt sur GitHub, relu au lancement puis toutes les 2 h.
+/// Copie gardée sur le PC : couper internet ne débloque pas une clé.
+fn watch_revoked(cache: PathBuf) {
+    if let Ok(t) = std::fs::read_to_string(&cache) {
+        licence::set_revoked(licence::parse_revoked(&t));
+    }
+    let url = std::env::var("L1_REVOKED_URL")
+        .ok()
+        .filter(|u| cfg!(debug_assertions) && !u.is_empty())
+        .unwrap_or_else(|| "https://raw.githubusercontent.com/FreshL1/L1-studio/main/revoked.txt".to_string());
+    std::thread::spawn(move || loop {
+        match ureq::get(&format!("{}?t={}", url, rand_hex(4))).set("User-Agent", "L1WeaponStudio").timeout(Duration::from_secs(15)).call() {
+            Ok(r) => {
+                if let Ok(t) = r.into_string() {
+                    licence::set_revoked(licence::parse_revoked(&t));
+                    let _ = std::fs::write(&cache, t);
+                }
+            }
+            Err(ureq::Error::Status(404, _)) => {
+                licence::set_revoked(Vec::new());
+                let _ = std::fs::remove_file(&cache);
+            }
+            Err(_) => {}
+        }
+        std::thread::sleep(Duration::from_secs(2 * 3600));
+    });
+}
 /// Logo L1 sur le bureau : la MAJ remplace l'exe au même endroit, donc Windows garde
 /// l'ancienne icône en cache -> on la rafraîchit. Au 1er lancement, raccourci sur le
 /// bureau (sauf si l'exe y est déjà). Jamais en debug.
@@ -1760,6 +1810,7 @@ pub fn cleanup_old(app: &App) {
         app.just_updated.store(true, std::sync::atomic::Ordering::SeqCst);
     }
     desktop_icon(app, old.exists());
+    watch_revoked(app.paths.userdir.join("cles_bloquees.txt"));
     for _ in 0..10 {
         if !old.exists() || std::fs::remove_file(&old).is_ok() {
             break;
