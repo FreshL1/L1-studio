@@ -1,5 +1,13 @@
-L1 WEAPON STUDIO — VERSION 116 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 117 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 117 (ecran de demarrage galaxie)
+- Nouvel ecran de lancement : le logo L1 flotte au milieu d'une galaxie
+  animee (spirale rouge / violet / vert, etoiles qui scintillent, etoiles
+  filantes, anneaux lumineux autour du logo).
+- La barre de chargement se remplit, puis un bouton "Entrer dans le studio"
+  apparait : l'ecran reste tant que tu ne cliques pas (ou touche Entree).
+  Au clic, la galaxie part en "saut hyperespace" et le studio s'ouvre.
 
 NOUVEAU EN VERSION 116 (espagnol, portugais, reflet, plans cinema)
 - Deux nouvelles langues : Espanol et Portugues (menu de langue). L'appli

@@ -40,6 +40,7 @@ Pour tester sans écran de licence :
 5. `curl http://127.0.0.1:8799/...`
 L'écran d'accueil (home) et le tuto bloquent les captures headless :
 mettre `localStorage l1tuto_done=1` et fermer le home avant de screenshot.
+Depuis la v117, l'écran de démarrage galaxie (`#l1splash`) attend un clic : appeler `$('l1spGo').click()` (une fois la barre pleine) ou supprimer `#l1splash`.
 
 ---
 
