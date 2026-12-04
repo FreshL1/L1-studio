@@ -1,5 +1,10 @@
-L1 WEAPON STUDIO — VERSION 128 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 129 · EDITION PRO
 =============================================
+
+NOUVEAU EN VERSION 129 (arme en main)
+  - Onglet Décor > « En main » : vois ton arme tenue par un personnage, à taille
+    réelle (arme tenue ou en visée), avec 4 vues : libre, épaule, 1re personne, profil.
+  - Les petits textes d'aide du panneau ne passent plus par-dessus les boutons.
 
 NOUVEAU EN VERSION 128 (rappel de licence)
   - 3 jours avant la fin de ta licence, un rappel s'affiche (une fois par jour)

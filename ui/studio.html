@@ -244,6 +244,7 @@
   .empty{gap:12px}
   .hint{left:50%;transform:translateX(-50%);font-weight:500;transition:opacity .8s}
   .hint.gone{opacity:0} body.hasModel aside .sub{display:none}
+  aside .hint{position:static!important;transform:none!important;left:auto;bottom:auto;background:none!important;border:0!important;padding:0!important;backdrop-filter:none!important;pointer-events:auto;font-weight:400}
 
   /* ===================== Finition pro v53 : air + icônes ===================== */
   aside{padding:0 16px 22px}
@@ -632,6 +633,13 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
       <select id="modelSel"></select>
     </div>
 
+    <div class="sec" data-tab="decor" id="charSec">
+      <h2>En main</h2>
+      <div style="font-size:11.5px;color:var(--muted);margin:-2px 0 8px">Vois ton arme tenue par un personnage, à taille réelle, comme en jeu.</div>
+      <div class="seg" id="charPose"><button data-p="none">Sans</button><button data-p="tient">Arme tenue</button><button data-p="vise">En visée</button></div>
+      <div id="charView" style="display:none;margin-top:8px"><label class="row">Vue caméra</label>
+        <div class="seg"><button data-v="libre">Libre</button><button data-v="epaule">Épaule</button><button data-v="fps">1re personne</button><button data-v="profil">Profil</button></div></div>
+    </div>
     <div class="sec" data-tab="decor">
       <h2>Rotation</h2>
       <label class="row">Angle de vue rapide</label>
@@ -2324,6 +2332,9 @@ function charSet(pose,view){if(pose!=null)CHAR.pose=pose;if(view!=null)CHAR.view
   if(PED.ready&&CHAR.usePed){if(CHAR.pose!=='none')pedPose(CHAR.pose);}else charBuild();
   const cv=$('charView');if(cv){document.querySelectorAll('#charPose button').forEach(b=>b.classList.toggle('go',b.dataset.p===CHAR.pose));document.querySelectorAll('#charView button').forEach(b=>b.classList.toggle('go',b.dataset.v===CHAR.view));cv.style.display=CHAR.pose==='none'?'none':'';}}
 
+document.querySelectorAll('#charPose button').forEach(b=>b.addEventListener('click',()=>{if(!scene){stMsg("Charge d'abord une arme.",'err');return;}charSet(b.dataset.p,null);}));
+document.querySelectorAll('#charView button').forEach(b=>b.addEventListener('click',()=>charSet(null,b.dataset.v)));
+setTimeout(()=>{try{document.querySelectorAll('#charPose button').forEach(b=>b.classList.toggle('go',b.dataset.p===CHAR.pose));}catch(_){}},0);
 /* ===================== Simulateur : ped importé (.glb exporté depuis TON jeu) + arme en main ===================== */
 const SIM=new URLSearchParams(location.search).has('sim');
 const simChan=('BroadcastChannel' in window)?new BroadcastChannel('l1sim'):null;
@@ -5306,6 +5317,7 @@ const I18N_FRAG=[
 ['). Si elle a l\'air mélangée, c\'est qu\'elle est faite pour un autre personnage que ton ped.','). If it looks scrambled, it is made for a different character than your ped.','). Si se ve mezclada, es que está hecha para otro personaje distinto a tu ped.','). Se parecer embaralhada, é porque foi feita para outro personagem, não o seu ped.'],
 ['image(s) très grande(s) (','very large image(s) (','imagen(es) muy grande(s) (','imagem(ns) muito grande(s) ('],['s, ne touche pas à la vue)','s, do not touch the view)','s, no toques la vista)','s, não mexa na visualização)'],[' pixels · texture «',' pixels · texture «',' píxeles · textura «',' pixels · textura «']];
 const I18N_X=[
+['En main','In hand','En mano','Na mão'],['Vois ton arme tenue par un personnage, à taille réelle, comme en jeu.','See your weapon held by a character, at real size, like in game.','Mira tu arma en manos de un personaje, a tamaño real, como en el juego.','Veja sua arma na mão de um personagem, em tamanho real, como no jogo.'],['Sans','None','Sin','Sem'],['Arme tenue','Held','Sostenida','Segurando'],['En visée','Aiming','Apuntando','Mirando'],['Vue caméra','Camera view','Vista de cámara','Vista da câmera'],['Libre','Free','Libre','Livre'],['Épaule','Shoulder','Hombro','Ombro'],['1re personne','First person','Primera persona','Primeira pessoa'],['Profil','Profile','Perfil','Perfil'],
 ['Ta licence se termine bientôt','Your licence ends soon','Tu licencia termina pronto','Sua licença termina em breve'],['Il te reste','You have','Te quedan','Você ainda tem'],['Pour continuer à utiliser le studio, renouvelle-la : clique sur « Renouveler », le message est copié, il ne reste qu’à l’envoyer au vendeur.','To keep using the studio, renew it: click "Renew", the message is copied, just send it to the seller.','Para seguir usando el estudio, renuévala: haz clic en «Renovar», el mensaje se copia, solo tienes que enviarlo al vendedor.','Para continuar usando o estúdio, renove: clique em «Renovar», a mensagem é copiada, é só enviar ao vendedor.'],['Contact','Contact','Contacto','Contato'],['Plus tard','Later','Más tarde','Mais tarde'],['Renouveler','Renew','Renovar','Renovar'],['Message de renouvellement copié ✓ Colle-le au vendeur sur Discord.','Renewal message copied ✓ Paste it to the seller on Discord.','Mensaje de renovación copiado ✓ Pégalo al vendedor en Discord.','Mensagem de renovação copiada ✓ Cole para o vendedor no Discord.'],['Copie ce message et envoie-le au vendeur :','Copy this message and send it to the seller:','Copia este mensaje y envíalo al vendedor:','Copie esta mensagem e envie ao vendedor:'],
 ['Exporter','Export','Exportar','Exportar'],['Images & logos','Images & logos','Imágenes y logos','Imagens e logos'],
 ['⚡ Exporter sans animation','⚡ Export without animation','⚡ Exportar sin animación','⚡ Exportar sem animação'],['Exporte tout de suite, sans faire tourner l’arme (plus rapide)','Exports right away, without spinning the weapon (faster)','Exporta al instante, sin girar el arma (más rápido)','Exporta na hora, sem girar a arma (mais rápido)'],
