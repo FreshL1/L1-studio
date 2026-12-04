@@ -1,5 +1,14 @@
-L1 WEAPON STUDIO — VERSION 121 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 122 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 122 (nom holographique lisible)
+- Le nom de l'arme en 3D (effet "Anneaux holo + nom") est maintenant net et
+  lisible : lettres blanches teintees, contour sombre, halo doux (il ne
+  "brule" plus l'image).
+- Il se place au-dessus de l'arme au lieu de la traverser, et l'arme le
+  cache normalement quand elle passe devant.
+- Nom par defaut plus propre : "w_pi_pistol50" devient "PISTOL 50"
+  (tu peux toujours ecrire ton propre nom dans "Nom affiche").
 
 NOUVEAU EN VERSION 121 (logo sans fond)
 - Le logo L1 de l'ecran de demarrage et de l'accueil est maintenant

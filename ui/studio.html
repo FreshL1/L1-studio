@@ -1121,10 +1121,13 @@ layout(location=0) in vec2 aXZ;uniform mat4 uProj,uView;uniform vec3 uC,uRt,uUp;
 void main(){vT=vec2(aXZ.x*.5+.5,.5-aXZ.y*.5);gl_Position=uProj*uView*vec4(uC+uRt*aXZ.x*uS.x+uUp*aXZ.y*uS.y,1.);}`;
 const NMFS=`#version 300 es
 precision highp float;in vec2 vT;out vec4 o;uniform sampler2D tx;uniform vec3 fLed;uniform float uT,alp,rev;
-void main(){if(vT.x>rev)discard;float g=texture(tx,vT).a;if(g<.01)discard;
- float sc=.78+.22*step(.5,fract(gl_FragCoord.y*.25-uT*2.));float fl=.88+.12*sin(uT*23.)*sin(uT*7.3);
+void main(){if(vT.x>rev)discard;vec3 m=texture(tx,vT).rgb;float core=m.r,ol=m.g,gw=m.b;
+ float a=max(max(core,ol*.9),gw*.5);if(a<.01)discard;
+ float sc=.9+.1*step(.5,fract(gl_FragCoord.y*.25-uT*2.));float fl=.94+.06*sin(uT*23.)*sin(uT*7.3);
  float edge=smoothstep(rev-.03,rev,vT.x)*step(rev,.999);
- vec3 c=(fLed*g*1.1+vec3(1.)*pow(g,3.)*.9)*sc*fl*alp+fLed*edge*2.;o=vec4(c,1.);}`;
+ vec3 led=fLed/max(max(fLed.r,fLed.g),max(fLed.b,.05));
+ vec3 c=led*.85;c=mix(c,vec3(.02,.02,.03),ol);c=mix(c,mix(vec3(1.),led,.35)*.9*sc*fl,core);c+=led*edge;
+ o=vec4(c,clamp(a*alp+edge,0.,1.));}`;
 const THFS=`#version 300 es
 precision highp float;in vec2 v;out vec4 o;uniform sampler2D t;uniform float thr;
 void main(){vec3 c=texture(t,v).rgb;float l=max(c.r,max(c.g,c.b));o=vec4(c*smoothstep(thr,1.,l),1.);}`;
@@ -1182,7 +1185,7 @@ function cine2Shot(i,t){const C=CINE2,R=scene.radius,d0=C.dist,au=cam.auto,pose=
   if(i===1){const o=-C.back*.45+(C.back*.45+C.front*.45)*e;return{yaw:sideYaw+.18,pitch:.06,dist:d0*.5,pan:[aw[0]*o,R*.03,aw[2]*o]};}
   if(i===2){const dist=d0*(.86-.1*e),py=R*.08,lowY=pose.floorY+R*.24-(pose.center[1]+py);
     return{yaw:C.yaw+.9,pitch:Math.max(-.14,Math.asin(Math.max(-1,Math.min(1,lowY/dist)))),dist,pan:[0,py,0]};}
-  const nm=fxOn('fxRings');return{yaw:sideYaw,pitch:.08,dist:d0*(1-(nm?.33:.4)*e),pan:[0,nm?R*.5*e:0,0]};}
+  const nm=fxOn('fxRings');return{yaw:sideYaw,pitch:.08,dist:d0*(1-(nm?.33:.4)*e),pan:[0,nm?(fxNameY(pose.center,pose.floorY,R)-pose.center[1])*.8*e:0,0]};}
 const CINE_WIN=[[0,.2],[.26,.46],[.52,.8],[.86,1]];
 function cine2Cam(p){const C=CINE2;cam.auto=C.auto+p*Math.PI*2*C.tours;let S;
   for(let i=0;i<CINE_WIN.length;i++){const [a,b]=CINE_WIN[i];if(p<=b||i===CINE_WIN.length-1){
@@ -1222,11 +1225,19 @@ function explBuild(m){if(m.ex!==undefined)return m.ex;m.ex=null;try{
 /* nom de la replace en 3D (texture) */
 const nmCv=document.createElement('canvas');let nmTex=null,nmKey='',nmAsp=.2;
 function fxNameText(){const v=(($('fxName')||{}).value||'').trim();if(v)return v;
-  return ((($('modelSel')&&$('modelSel').selectedOptions[0])||{}).textContent||'').replace(/\.(ydr|rpf)$/i,'').replace(/_/g,' ').trim().toUpperCase()||'L1';}
+  return ((($('modelSel')&&$('modelSel').selectedOptions[0])||{}).textContent||'').replace(/\.(ydr|rpf)$/i,'').replace(/^w_[a-z]{2}_/i,'').replace(/_/g,' ').replace(/([a-z])(\d)/gi,'$1 $2').trim().toUpperCase()||'L1';}
+/* hauteur du nom : au-dessus du haut de l'arme (et non au milieu), pour ne jamais la traverser */
+function fxNameY(pc,fy,R){return Math.max(pc[1]+R*.62,2*pc[1]-fy+R*.2);}
 function fxNameTex(){const txt=fxNameText();if(txt===nmKey&&nmTex)return nmTex;nmKey=txt;
   const W=1024,H=200;nmCv.width=W;nmCv.height=H;const x=nmCv.getContext('2d');x.clearRect(0,0,W,H);
   let fs=120;x.font=`italic 900 ${fs}px ${FONT}`;let tw=x.measureText(txt).width;if(tw>W*.86){fs*=W*.86/tw;x.font=`italic 900 ${fs}px ${FONT}`;tw=x.measureText(txt).width;}
-  x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.shadowColor='#fff';x.shadowBlur=26;x.fillText(txt,W/2,H/2);x.shadowBlur=8;x.fillText(txt,W/2,H/2);x.shadowBlur=0;x.fillText(txt,W/2,H/2);
+  x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+  const lay=(f)=>{x.clearRect(0,0,W,H);f();return x.getImageData(0,0,W,H).data;};
+  const gw=lay(()=>{x.fillStyle='#fff';x.shadowColor='#fff';x.shadowBlur=30;x.fillText(txt,W/2,H/2);x.fillText(txt,W/2,H/2);x.shadowBlur=0;}),
+        ol=lay(()=>{x.strokeStyle='#fff';x.lineWidth=Math.max(6,fs*.11);x.strokeText(txt,W/2,H/2);}),
+        co=lay(()=>{x.fillStyle='#fff';x.fillText(txt,W/2,H/2);});
+  const im=x.createImageData(W,H);for(let i=0;i<im.data.length;i+=4){im.data[i]=co[i+3];im.data[i+1]=ol[i+3];im.data[i+2]=gw[i+3];im.data[i+3]=255;}
+  x.putImageData(im,0,0);
   if(!nmTex)nmTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,nmTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,nmCv);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -1243,9 +1254,9 @@ function fxRings(proj,view,eye,pc,fy,R,fr,led,p,t){if(!RGP||!fxOn('fxRings'))ret
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
   /* nom en 3D au-dessus de l'arme, toujours face à la caméra */
   const tx=fxNameTex(),z=[eye[0]-pc[0],0,eye[2]-pc[2]],zl=Math.hypot(z[0],z[2])||1,rt=[z[2]/zl,0,-z[0]/zl];
-  const sx=R*.75,sy=sx*nmAsp,rev=p<0?1:fxEase((tt-HE*1.1)/1.3);
-  if(rev>0){gl.disable(gl.DEPTH_TEST);gl.useProgram(NMP);gl.uniformMatrix4fv(NMU.uProj,false,proj);gl.uniformMatrix4fv(NMU.uView,false,view);
-    gl.uniform3f(NMU.uC,pc[0],pc[1]+R*.62+Math.sin(t*1.4)*R*.015,pc[2]);gl.uniform3fv(NMU.uRt,rt);gl.uniform3f(NMU.uUp,0,1,0);gl.uniform2f(NMU.uS,sx,sy);
+  const sx=R*.6,sy=sx*nmAsp,rev=p<0?1:fxEase((tt-HE*1.1)/1.3);
+  if(rev>0){gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.useProgram(NMP);gl.uniformMatrix4fv(NMU.uProj,false,proj);gl.uniformMatrix4fv(NMU.uView,false,view);
+    gl.uniform3f(NMU.uC,pc[0],fxNameY(pc,fy,R)+Math.sin(t*1.4)*R*.015,pc[2]);gl.uniform3fv(NMU.uRt,rt);gl.uniform3f(NMU.uUp,0,1,0);gl.uniform2f(NMU.uS,sx,sy);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx);gl.uniform1i(NMU.tx,0);gl.uniform3fv(NMU.fLed,led);gl.uniform1f(NMU.uT,t);gl.uniform1f(NMU.alp,alp);gl.uniform1f(NMU.rev,rev*1.001);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.enable(gl.DEPTH_TEST);}
   gl.bindVertexArray(null);gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(P);}
