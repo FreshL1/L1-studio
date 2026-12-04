@@ -178,7 +178,7 @@
   .gcard .btn.go{display:flex}
 
   /* ===================== Onglets ===================== */
-  #tabbar{position:sticky;top:56px;z-index:3;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:var(--panel);padding:4px 0 8px;margin:0 -2px 2px}
+  #tabbar{position:sticky;top:56px;z-index:3;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;background:var(--panel);padding:4px 0 8px;margin:0 -2px 2px}
   #tabbar .tb{display:flex;flex-direction:column;align-items:center;gap:3px;background:transparent;border:1px solid transparent;border-radius:7px;color:var(--muted);font:600 10.5px/1 inherit;padding:7px 2px 6px;cursor:pointer}
   #tabbar .tb svg{width:17px;height:17px}
   #tabbar .tb:hover{color:var(--text);background:var(--panel2)}
@@ -244,7 +244,9 @@
   .empty{gap:12px}
   .hint{left:50%;transform:translateX(-50%);font-weight:500;transition:opacity .8s}
   .hint.gone{opacity:0} body.hasModel aside .sub{display:none}
-  aside .hint{position:static!important;transform:none!important;left:auto;bottom:auto;background:none!important;border:0!important;padding:0!important;backdrop-filter:none!important;pointer-events:auto;font-weight:400}
+  .adjRow{margin:7px 0}.adjL{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:2px}.adjL b{font-weight:600;color:var(--text);font-size:11px}.adjRow .rw{display:flex;width:100%}.adjRow .rw input{flex:1;width:100%}.adjRow .rv{display:none}
+.skinSw{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.15);padding:0;cursor:pointer;flex:0 0 auto}.skinSw.go{border-color:var(--acc,#e33);box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+aside .hint{position:static!important;transform:none!important;left:auto;bottom:auto;background:none!important;border:0!important;padding:0!important;backdrop-filter:none!important;pointer-events:auto;font-weight:400}
 
   /* ===================== Finition pro v53 : air + icônes ===================== */
   aside{padding:0 16px 22px}
@@ -441,6 +443,7 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
       <button class="tb on" data-t="arme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg>Arme</button>
       <button class="tb" data-t="images"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5l-5-5-8.5 9"/></svg>Images</button>
       <button class="tb" data-t="decor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3.5l2.5 5 5.5.8-4 4 1 5.6-5-2.7-5 2.7 1-5.6-4-4 5.5-.8z"/></svg>Décor</button>
+      <button class="tb" data-t="perso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="7.5" r="3.6"/><path d="M4.8 20.5c.9-4.2 3.7-6.4 7.2-6.4s6.3 2.2 7.2 6.4"/></svg>Perso</button>
       <button class="tb" data-t="musique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Musique</button>
       <button class="tb" data-t="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.5 7.8L12 3.5 3.5 7.8v8.4l8.5 4.3 8.5-4.3z"/><path d="M3.5 7.8l8.5 4.4 8.5-4.4M12 12.2v8.3"/></svg>Export</button>
     </nav>
@@ -633,15 +636,34 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
       <select id="modelSel"></select>
     </div>
 
-    <div class="sec" data-tab="decor" id="charSec">
-      <h2>En main</h2>
+    <div class="sec" data-tab="perso" id="charSec">
+      <h2>Personnage</h2>
+      <div id="charNo" style="display:none;font-size:12px;color:var(--accent);margin:0 0 8px">Charge d’abord une arme (onglet Arme) pour la voir en main.</div>
       <div style="font-size:11.5px;color:var(--muted);margin:-2px 0 8px">Vois ton arme tenue par un personnage, à taille réelle, comme en jeu.</div>
-      <div class="seg" id="charPose"><button data-p="none">Sans</button><button data-p="tient">Arme tenue</button><button data-p="vise">En visée</button></div>
+      <label class="row">Posture</label>
+      <div class="seg" id="charPose" style="display:grid;grid-template-columns:repeat(3,1fr)"><button data-p="tient">Arme baissée</button><button data-p="vise">Visée</button><button data-p="unemain">Une main</button><button data-p="hanche">Hanche</button><button data-p="haut">Prêt</button><button data-p="repos">Repos</button></div>
+      <div id="charLook" style="display:none;margin-top:8px"><label class="row">Tenue du perso</label>
+        <div class="seg" id="charOutfit"><button data-o="street">Street</button><button data-o="nu">Torse nu</button><button data-o="tact">Tactique</button></div>
+        <div style="display:flex;gap:7px;margin-top:7px;align-items:center"><span style="font-size:11.5px;color:var(--muted);margin-right:2px">Peau</span><button class="skinSw" data-s="0" style="background:#e3b48f"></button><button class="skinSw" data-s="1" style="background:#b27a52"></button><button class="skinSw" data-s="2" style="background:#6b4129"></button></div></div>
       <div id="charView" style="display:none;margin-top:8px"><label class="row">Vue caméra</label>
         <div class="seg"><button data-v="libre">Libre</button><button data-v="epaule">Épaule</button><button data-v="fps">1re personne</button><button data-v="profil">Profil</button></div></div>
-      <div style="display:flex;gap:6px;margin-top:8px"><button class="btn alt" id="charPedBtn" style="margin:0;flex:1">👤 Importer un vrai perso (.glb)</button><button class="btn alt" id="charPedOff" style="margin:0;flex:0 0 auto;width:auto;display:none" title="Revenir au mannequin">✕</button></div>
+      <div style="display:flex;gap:6px;margin-top:8px"><button class="btn alt" id="charPedBtn" style="margin:0;flex:1">👤 Importer un vrai perso (.glb)</button><button class="btn alt" id="charPedOff" style="margin:0;flex:0 0 auto;width:auto;display:none" title="Revenir au mannequin">Mannequin</button></div>
       <input type="file" id="charPedFile" accept=".glb" style="display:none">
       <div id="charMsg" style="font-size:11.5px;color:var(--muted);margin-top:6px">Ton ped FiveM exporté en .glb (avec son squelette) : il remplace le mannequin et reste enregistré.</div>
+      <div id="charCredit" style="display:none;font-size:10.5px;color:var(--muted);opacity:.75;margin-top:4px">Perso : « Joe Ex4 personnage 2 » par JoeAbouAbdallah (Sketchfab) · CC BY 4.0</div>
+    </div>
+    <div class="sec" data-tab="perso" id="adjSec">
+      <h2>Placement de l’arme</h2>
+      <div style="font-size:11.5px;color:var(--muted);margin:-2px 0 8px">Déplace et tourne l’arme pour qu’elle tombe pile dans la main. Le réglage est gardé pour cette arme.</div>
+      <button class="btn" id="adjGrab" style="margin:0 0 4px">✋ Bouger l’arme à la souris</button>
+      <div id="adjGrabHint" style="display:none;font-size:11.5px;color:var(--muted);margin:0 0 6px">Clic gauche : déplacer · Clic droit : tourner · Molette : avancer / reculer</div>
+      <div class="adjRow"><div class="adjL"><span>Avant / arrière</span><b id="adjFv">0</b></div><input type="range" id="adjF" min="-20" max="20" step="0.5" value="0"></div>
+      <div class="adjRow"><div class="adjL"><span>Haut / bas</span><b id="adjUv">0</b></div><input type="range" id="adjU" min="-15" max="15" step="0.5" value="0"></div>
+      <div class="adjRow"><div class="adjL"><span>Gauche / droite</span><b id="adjZv">0</b></div><input type="range" id="adjZ" min="-15" max="15" step="0.5" value="0"></div>
+      <div class="adjRow"><div class="adjL"><span>Pointer haut / bas</span><b id="adjPv">0</b></div><input type="range" id="adjP" min="-60" max="60" step="1" value="0"></div>
+      <div class="adjRow"><div class="adjL"><span>Pointer gauche / droite</span><b id="adjYv">0</b></div><input type="range" id="adjY" min="-60" max="60" step="1" value="0"></div>
+      <div class="adjRow"><div class="adjL"><span>Pencher</span><b id="adjRv">0</b></div><input type="range" id="adjR" min="-90" max="90" step="1" value="0"></div>
+      <button class="btn alt" id="adjReset" style="margin-top:8px">Remettre à zéro</button>
     </div>
     <div class="sec" data-tab="decor">
       <h2>Rotation</h2>
@@ -2199,7 +2221,7 @@ function frame(now){
       if(chOn){const cc=charCamera();eye=cc.eye;c=cc.c;}
       const proj=chOn?persp(CHAR.view==='fps'?0.9:0.75,w/Math.max(h,1),0.02,60):persp(vfov(w/Math.max(h,1)),w/Math.max(h,1),scene.radius*0.02,scene.radius*40);
       const view=lookAt(eye,c,[0,1,0]);
-      const model=chOn?CHAR.W:mul4(rotY(cam.auto,pc),pose.M);scene.worldC=pc;
+      const model=chOn?charWM():mul4(rotY(cam.auto,pc),pose.M);scene.worldC=pc;
       if(roomOn){tvDraw();if(renderRoom(view,eye,pc,pose.floorY,w,h,now))E=roomEnv(E);}
       gl.useProgram(P);
       gl.uniformMatrix4fv(U.uProj,false,proj);gl.uniformMatrix4fv(U.uView,false,view);gl.uniformMatrix4fv(U.uModel,false,model);
@@ -2240,9 +2262,9 @@ function frame(now){
         gl.uniform1i(U.mode,0);gl.uniform1f(U.hl,0);gl.uniformMatrix4fv(U.uModel,false,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null);gl.uniform1i(U.hasDiff,false);gl.uniform1i(U.hasBump,false);gl.uniform1i(U.hasEnv,false);
         gl.uniform3f(U.baseCol,.36,.38,.44);gl.uniform1f(U.bumpK,0);gl.uniform1f(U.reflK,0.05);gl.uniform1f(U.emisK,0);
-        if(CHAR.usePed&&PED.ready){gl.uniform1f(U.reflK,0.02);for(const m of PED.meshes){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,m.diff);gl.uniform1i(U.hasDiff,!!m.diff);
-            gl.uniform3f(U.baseCol,m.col[0],m.col[1],m.col[2]);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0);}}
-        else{gl.bindVertexArray(CHAR.mesh.vao);gl.drawElements(gl.TRIANGLES,CHAR.mesh.count,gl.UNSIGNED_INT,0);}
+        if(CHAR.usePed&&PED.ready){gl.uniform1f(U.reflK,0.025);gl.uniform1f(U.flipN,1);for(const m of PED.meshes){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,m.nrm||null);gl.uniform1i(U.hasBump,!!m.nrm);gl.uniform1f(U.bumpK,m.nrm?1:0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,m.diff);gl.uniform1i(U.hasDiff,!!m.diff);
+            gl.uniform3f(U.baseCol,m.col[0],m.col[1],m.col[2]);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0);}gl.uniform1i(U.hasBump,false);gl.uniform1f(U.bumpK,0);gl.uniform1f(U.flipN,$('flipN').checked?-1:1);}
+        else{gl.uniform1f(U.reflK,0.03);gl.bindVertexArray(CHAR.mesh.vao);for(const g of CHAR.mesh.groups){const c=g.c;gl.uniform3f(U.baseCol,c[0],c[1],c[2]);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_INT,g.s*4);}}
         gl.bindVertexArray(null);gl.uniform3f(U.baseCol,.55,.56,.6);
       }else if(bgOn&&!window.CUTOUT&&eye[1]>fy+R*0.02){
         // 1) reflet de l'arme dans le sol
@@ -2288,11 +2310,22 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 /* ===================== Personnage de démonstration (mannequin original, taille réelle) ===================== */
-const CHAR={pose:'none',view:'libre',mesh:null,poseBuilt:null,W:null,usePed:false};
+const CHAR={pose:'none',view:'libre',mesh:null,poseBuilt:null,W:null,usePed:false,look:(localStorage.getItem('l1charLook')||'street'),skin:+(localStorage.getItem('l1charSkin')||1)};
 const cv3=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s],vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vlen=a=>Math.hypot(a[0],a[1],a[2]),vnorm=a=>{const l=vlen(a)||1;return[a[0]/l,a[1]/l,a[2]/l];};
 const vcross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],vdot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function poseT(kind,sR,sL,sh,F,R,up,L){const add=(p,...t)=>{let r=p.slice();for(const[v,k]of t)r=cv3(r,v,k);return r;};
+  const hang=sL?add(sL,[up,-L*.93],[F,.05],[R,-.07]):null,back=add([0,0,0],[F,-1]);let o;
+  if(kind==='vise')o={tR:add(sh,[F,.5],[up,-.05],[R,.03]),bendR:add([0,0,0],[up,-1],[R,.8]),bendL:add([0,0,0],[up,-1],[R,-.8]),gF:vnorm(add(F,[up,.02])),gU:up};
+  else if(kind==='unemain')o={tR:add(sR,[F,L*.94],[R,-.1],[up,-.03]),tL:hang,bendR:add([0,0,0],[up,-1],[R,.5]),bendL:back,gF:F,gU:up};
+  else if(kind==='hanche')o={tR:add(sR,[up,-.40],[F,.30],[R,.02]),bendR:add([0,0,0],[F,-1],[R,.4]),bendL:add([0,0,0],[F,-1],[R,-.6]),gF:F,gU:up};
+  else if(kind==='haut')o={tR:add(sR,[up,-.12],[F,.22],[R,-.08]),tL:hang,bendR:add([0,0,0],[up,-1],[R,.3]),bendL:back,gF:vnorm(add(up,[F,.2])),gU:vnorm(add([0,0,0],[F,-1],[up,.2]))};
+  else if(kind==='repos')o={tR:add(sR,[up,-L*.9],[F,.06],[R,.05]),tL:hang,bendR:back,bendL:back,gF:vnorm(add(F,[up,-1.6])),gU:vnorm(add(F,[up,.62]))};
+  else o={tR:add(sR,[up,-L*.92],[F,.17],[R,.03]),tL:hang,bendR:F,bendL:back,gF:vnorm(add(F,[up,-.42])),gU:vnorm(add(up,[F,.42]))};
+  if(kind==='vise')o.tL=add(o.tR,[R,-.04],[up,-.03],[F,-.01]);
+  if(kind==='hanche')o.tL=add(o.tR,[F,.2],[R,-.05],[up,-.03]);
+  return o;}
 function charGeom(pose){
-  const P=[],N=[],I=[];
+  const P=[],N=[],I=[],G=[];let cur=null;const col=c=>{if(cur&&cur.c===c)return;cur={s:I.length,c};G.push(cur);};
   const ell=(c,r,nu=18,nv=12)=>{const b=P.length/3;for(let i=0;i<=nv;i++){const t=Math.PI*i/nv-Math.PI/2;for(let j=0;j<=nu;j++){const p=2*Math.PI*j/nu;const n=[Math.cos(t)*Math.cos(p),Math.sin(t),Math.cos(t)*Math.sin(p)];
       P.push(c[0]+n[0]*r[0],c[1]+n[1]*r[1],c[2]+n[2]*r[2]);const q=vnorm([n[0]/r[0],n[1]/r[1],n[2]/r[2]]);N.push(...q);}}
     for(let i=0;i<nv;i++)for(let j=0;j<nu;j++){const a=b+i*(nu+1)+j,c2=a+nu+1;I.push(a,c2,a+1,a+1,c2,c2+1);}};
@@ -2302,25 +2335,50 @@ function charGeom(pose){
     ell(a,[ra,ra,ra],nu,8);ell(b,[rb,rb,rb],nu,8);};
   const ik=(s,h,l1,l2,bend)=>{const d=vsub(h,s);let L=vlen(d);const dn=vnorm(d);L=Math.min(L,l1+l2-1e-4);const a=(l1*l1-l2*l2+L*L)/(2*L);const hh=Math.sqrt(Math.max(0,l1*l1-a*a));
     const bn=vnorm(vsub(bend,cv3([0,0,0],dn,vdot(bend,dn))));return cv3(cv3(s,dn,a),bn,hh);};
-  // corps (face vers +Z, la main droite est du côté -X)
-  ell([0,1.64,0.01],[.095,.115,.105]);seg([0,1.47,0],[0,1.55,0.01],.05,.045);
-  ell([0,1.33,0],[.2,.17,.12]);ell([0,1.12,0],[.16,.14,.1]);ell([0,0.97,0],[.17,.1,.11]);
-  for(const sx of[-1,1]){const hip=[.1*sx,.93,0],knee=[.11*sx,.5,.03],ank=[.11*sx,.09,0];seg(hip,knee,.075,.058);seg(knee,ank,.055,.042);ell([.11*sx,.04,.06],[.05,.04,.12]);}
+  // corps (face vers +Z, la main droite est du côté -X) — perso style FiveM : tenue + peau
+  const hx=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
+  const SK=hx(['#d9a27c','#a86d47','#5e3820'][CHAR.skin]||'#a86d47'),LK=CHAR.look;
+  const O=LK==='nu'?{top:null,pants:hx('#3d78c2'),trim:hx('#e2559f'),shorts:1,shoes:null,hair:hx('#1d1611')}
+        :LK==='tact'?{top:hx('#24272c'),long:1,vest:hx('#3d4237'),pants:hx('#55553f'),shoes:hx('#2b2219'),hat:'beanie',hatc:hx('#18191b'),gloves:hx('#141414'),belt:hx('#1c1c1c')}
+        :{top:hx('#efefef'),pants:hx('#2c4668'),shoes:hx('#f2f2f2'),sole:hx('#d33b3b'),hat:'cap',hatc:hx('#141414'),belt:hx('#2a1d14')};
+  const TOP=O.top||SK,lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  col(SK);ell([0,1.64,0.01],[.095,.115,.105]);seg([0,1.47,0],[0,1.55,0.01],.05,.045);
+  ell([0,1.632,.104],[.016,.024,.02]);for(const sx of[-1,1])ell([.096*sx,1.645,0],[.014,.03,.02]);
+  col(hx('#141010'));for(const sx of[-1,1]){ell([.034*sx,1.664,.098],[.012,.008,.006]);ell([.036*sx,1.684,.099],[.02,.006,.006]);}
+  if(O.hair){col(O.hair);ell([0,1.685,-.008],[.102,.075,.108]);
+    for(let k=0;k<15;k++){const a=(70+k*220/14)*Math.PI/180,sa=Math.sin(a),ca=Math.cos(a);const top=[sa*.08,1.7,ca*.085-.01];const bot=[sa*.115,1.47+Math.abs(sa)*.03,ca*.11-.03];seg(top,bot,.017,.013,7);}}
+  if(O.hat==='cap'){col(O.hatc);ell([0,1.695,0],[.104,.066,.112]);ell([0,1.692,.115],[.078,.011,.072]);}
+  if(O.hat==='beanie'){col(O.hatc);ell([0,1.7,-.006],[.105,.088,.112]);}
+  col(TOP);ell([0,1.33,0],[.2,.17,.12]);ell([0,1.12,0],[.16,.14,.1]);
+  if(O.vest){col(O.vest);ell([0,1.3,0],[.212,.165,.136]);}
+  col(O.pants);ell([0,0.97,0],[.17,.1,.11]);
+  if(O.belt){col(O.belt);ell([0,1.0,0],[.168,.026,.112]);}
+  for(const sx of[-1,1]){const hip=[.1*sx,.93,0],knee=[.11*sx,.5,.03],ank=[.11*sx,.09,0];
+    if(O.shorts){const m1=lerp(hip,knee,.55),m2=lerp(hip,knee,.78);col(O.pants);seg(hip,m1,.08,.07);col(O.trim);seg(m1,m2,.07,.066);col(SK);seg(lerp(hip,knee,.75),knee,.06,.058);seg(knee,ank,.055,.042);}
+    else{col(O.pants);seg(hip,knee,.078,.062);seg(knee,lerp(knee,ank,.92),.058,.048);}
+    if(O.shoes){col(O.shoes);ell([.11*sx,.045,.06],[.054,.042,.125]);col(O.sole||O.shoes);ell([.11*sx,.016,.06],[.056,.016,.128]);}
+    else{col(SK);ell([.11*sx,.035,.06],[.046,.032,.11]);}}
   const shR=[-.2,1.43,0],shL=[.2,1.43,0];let hR,hL,F,U;
-  if(pose==='vise'){hR=[-.04,1.40,.56];F=vnorm([.03,0.02,1]);U=[0,1,0];hL=cv3(hR,[.035,-.03,-.015]);}
-  else{hR=[-.25,.86,.1];F=vnorm([0,-.42,1]);U=vnorm([0,1,.42]);hL=[.24,.84,.04];}
-  for(const [s,h,bend] of [[shR,hR,pose==='vise'?[-1,-1,-.2]:[0,0,1]],[shL,hL,pose==='vise'?[1,-1,-.2]:[0,0,1]]]){const e=ik(s,h,.29,.27,bend);seg(s,e,.052,.042);seg(e,h,.04,.033);ell(h,[.04,.045,.045]);}
-  ell(shR,[.07,.06,.07]);ell(shL,[.07,.06,.07]);
-  return {pos:new Float32Array(P),nor:new Float32Array(N),idx:new Uint32Array(I),hand:hR,F,U};}
+  const T=poseT(pose,shR,shL,[0,1.43,0],[0,0,1],[-1,0,0],[0,1,0],.56);hR=T.tR;hL=T.tL;F=T.gF;U=T.gU;
+  for(const [s,h,bend] of [[shR,hR,T.bendR],[shL,hL,T.bendL]]){const e=ik(s,h,.29,.27,bend);
+    if(O.long){col(TOP);seg(s,e,.056,.046);seg(e,lerp(e,h,.88),.045,.038);}
+    else if(O.top){const m=lerp(s,e,.5);col(TOP);seg(s,m,.06,.055);col(SK);seg(lerp(s,e,.45),e,.05,.042);seg(e,h,.04,.033);}
+    else{col(SK);seg(s,e,.054,.043);seg(e,h,.04,.033);}
+    col(O.gloves||SK);ell(h,[.04,.045,.045]);}
+  col(TOP);ell(shR,[.072,.062,.072]);ell(shL,[.072,.062,.072]);
+  G.forEach((g,i)=>g.n=(i+1<G.length?G[i+1].s:I.length)-g.s);
+  return {pos:new Float32Array(P),nor:new Float32Array(N),idx:new Uint32Array(I),hand:hR,F,U,groups:G.filter(g=>g.n>0)};}
 function charBuild(){if(CHAR.mesh){gl.deleteVertexArray(CHAR.mesh.vao);CHAR.mesh.bufs.forEach(b=>gl.deleteBuffer(b));CHAR.mesh=null;}
   if(CHAR.pose==='none')return;const g=charGeom(CHAR.pose);const vao=gl.createVertexArray();gl.bindVertexArray(vao);const bufs=[];
   const at=(n,a,k)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);const l=gl.getAttribLocation(P,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,0,0);bufs.push(b);};
   at('aPos',g.pos,3);at('aNor',g.nor,3);at('aUV',new Float32Array(g.pos.length/3*2),2);
   const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,g.idx,gl.STATIC_DRAW);bufs.push(ib);gl.bindVertexArray(null);
-  CHAR.mesh={vao,bufs,count:g.idx.length};
+  CHAR.mesh={vao,bufs,count:g.idx.length,groups:g.groups};
   // l'arme dans la main : son origine (la poignée) sur la main, canon (+X) vers F, haut (+Y) vers U
   const F=g.F,U=vnorm(vsub(g.U,cv3([0,0,0],F,vdot(g.U,F)))),Z=vcross(F,U);
   CHAR.W=[F[0],F[1],F[2],0,U[0],U[1],U[2],0,Z[0],Z[1],Z[2],0,g.hand[0],g.hand[1],g.hand[2],1];CHAR.hand=g.hand;CHAR.F=F;CHAR.U=U;}
+function charWM(){const a=CHAR.adj||{};if(!a.f&&!a.u&&!a.z&&!a.p&&!a.y&&!a.r)return CHAR.W;const d=Math.PI/180;
+  return mul4(CHAR.W,mul4(M4.tr([a.f/100,a.u/100,a.z/100]),mul4(M4.axisAngle([0,1,0],a.y*d),mul4(M4.axisAngle([0,0,1],a.p*d),M4.axisAngle([1,0,0],a.r*d)))));}
 function charCamera(){const h=CHAR.hand||[0,1.2,0],F=CHAR.F||[0,0,1],U=CHAR.U||[0,1,0];
   const b=(PED.ready&&CHAR.usePed&&PED.basis)?PED.basis:{F:[0,0,1],R:[-1,0,0],U:[0,1,0],O:[0,0,0],floor:0};
   const at=(r,u,f)=>[b.O[0]+b.R[0]*r+b.F[0]*f,b.floor+u,b.O[2]+b.R[2]*r+b.F[2]*f];
@@ -2333,9 +2391,11 @@ function charSet(pose,view){if(pose!=null)CHAR.pose=pose;if(view!=null)CHAR.view
   if(CHAR.pose!=='none'){$('spin').checked=false;cam.auto=0;if(CHAR.view==='libre'&&cam.dist<1.2){cam.dist=2.6;cam.yaw=Math.PI*0.35;cam.pitch=0.1;cam.pan=[0,0,0];}}
   else{resetView();}
   if(PED.ready&&CHAR.usePed){if(CHAR.pose!=='none')pedPose(CHAR.pose);}else charBuild();
-  const cv=$('charView');if(cv){document.querySelectorAll('#charPose button').forEach(b=>b.classList.toggle('go',b.dataset.p===CHAR.pose));document.querySelectorAll('#charView button').forEach(b=>b.classList.toggle('go',b.dataset.v===CHAR.view));cv.style.display=CHAR.pose==='none'?'none':'';}}
+  const cv=$('charView');if(cv){document.querySelectorAll('#charPose button').forEach(b=>b.classList.toggle('go',b.dataset.p===CHAR.pose));document.querySelectorAll('#charView button').forEach(b=>b.classList.toggle('go',b.dataset.v===CHAR.view));cv.style.display=CHAR.pose==='none'?'none':'';const lk=$('charLook');if(lk){lk.style.display=(CHAR.pose==='none'||CHAR.usePed)?'none':'';document.querySelectorAll('#charOutfit button').forEach(b=>b.classList.toggle('go',b.dataset.o===CHAR.look));document.querySelectorAll('.skinSw').forEach(b=>b.classList.toggle('go',+b.dataset.s===CHAR.skin));}}}
 
 document.querySelectorAll('#charPose button').forEach(b=>b.addEventListener('click',()=>{if(!scene){stMsg("Charge d'abord une arme.",'err');return;}charSet(b.dataset.p,null);}));
+document.querySelectorAll('#charOutfit button').forEach(b=>b.addEventListener('click',()=>{CHAR.look=b.dataset.o;localStorage.setItem('l1charLook',CHAR.look);charSet(null,null);}));
+document.querySelectorAll('.skinSw').forEach(b=>b.addEventListener('click',()=>{CHAR.skin=+b.dataset.s;localStorage.setItem('l1charSkin',CHAR.skin);charSet(null,null);}));
 document.querySelectorAll('#charView button').forEach(b=>b.addEventListener('click',()=>charSet(null,b.dataset.v)));
 setTimeout(()=>{try{document.querySelectorAll('#charPose button').forEach(b=>b.classList.toggle('go',b.dataset.p===CHAR.pose));}catch(_){}},0);
 /* ===================== Simulateur : ped importé (.glb exporté depuis TON jeu) + arme en main ===================== */
@@ -2368,7 +2428,7 @@ async function loadPed(buf){
   const g=parseGLB(buf),js=g.js;const nodes=js.nodes.map((n,i)=>({i,name:n.name||'',children:n.children||[],mesh:n.mesh,skin:n.skin,
     L:n.matrix?n.matrix.slice():M4.trs(n.translation||[0,0,0],n.rotation||[0,0,0,1],n.scale||[1,1,1]),parent:-1}));
   nodes.forEach(n=>n.children.forEach(c=>nodes[c].parent=n.i));
-  PED.nodes=nodes;PED.rest=nodes.map(n=>n.L.slice());PED.names={};nodes.forEach(n=>{PED.names[n.name.toLowerCase()]=n.i;});
+  PED.nodes=nodes;PED.rest=nodes.map(n=>n.L.slice());PED.names={};nodes.forEach(n=>{const k=n.name.toLowerCase();PED.names[k]=n.i;const k2=k.replace(/^.*:/,'').replace(/_\d+$/,'');if(PED.names[k2]==null)PED.names[k2]=n.i;});
   const skin=(js.skins||[])[0];PED.joints=skin?skin.joints:[];PED.ibm=skin&&skin.inverseBindMatrices!=null?g.acc(skin.inverseBindMatrices):null;
   // textures
   const texs={};
@@ -2381,16 +2441,18 @@ async function loadPed(buf){
     const pos=g.acc(at.POSITION),nor=at.NORMAL!=null?g.acc(at.NORMAL):new Float32Array(pos.length),uv=at.TEXCOORD_0!=null?g.acc(at.TEXCOORD_0):new Float32Array(pos.length/3*2);
     const J=at.JOINTS_0!=null?g.acc(at.JOINTS_0):null,W=at.WEIGHTS_0!=null?g.acc(at.WEIGHTS_0):null;
     const idx=pr.indices!=null?Uint32Array.from(g.acc(pr.indices)):Uint32Array.from({length:pos.length/3},(_,k)=>k);
-    const mat=(js.materials||[])[pr.material]||{},pbr=mat.pbrMetallicRoughness||{};const diff=pbr.baseColorTexture?await tex(pbr.baseColorTexture.index):null;
+    const mat=(js.materials||[])[pr.material]||{},sg=(mat.extensions||{}).KHR_materials_pbrSpecularGlossiness||{},pbr=Object.assign({},mat.pbrMetallicRoughness||{});if(!pbr.baseColorTexture&&sg.diffuseTexture)pbr.baseColorTexture=sg.diffuseTexture;if(!pbr.baseColorFactor&&sg.diffuseFactor)pbr.baseColorFactor=sg.diffuseFactor;const diff=pbr.baseColorTexture?await tex(pbr.baseColorTexture.index):null,nrm=mat.normalTexture?await tex(mat.normalTexture.index):null;
     let imgName='';try{const im_=js.images[js.textures[pbr.baseColorTexture.index].source];imgName=im_.name||im_.uri||'';}catch(_){}
     const col=pbr.baseColorFactor||[0.75,0.62,0.52,1];
     const vao=gl.createVertexArray();gl.bindVertexArray(vao);const bufs=[];
     const att=(name,arr,k,dyn)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,arr,dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);const l=gl.getAttribLocation(P,name);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,0,0);bufs.push(b);return b;};
     const bp=att('aPos',pos,3,true),bn=att('aNor',nor,3,true);att('aUV',uv,2);
     const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);bufs.push(ib);gl.bindVertexArray(null);
-    PED.meshes.push({diff0:diff,label:(n.name||js.meshes[n.mesh].name||'partie')+(js.meshes[n.mesh].primitives.length>1?' #'+js.meshes[n.mesh].primitives.indexOf(pr):''),names:[n.name,js.meshes[n.mesh].name,mat.name,imgName].join(' ').toLowerCase(),vao,bufs,count:idx.length,diff,col,pos,nor,J,W,bp,bn,node:n.i,skinned:!!(J&&W&&n.skin!=null&&PED.ibm),out:new Float32Array(pos.length),outN:new Float32Array(nor.length)});}}
+    PED.meshes.push({nrm,diff0:diff,label:(n.name||js.meshes[n.mesh].name||'partie')+(js.meshes[n.mesh].primitives.length>1?' #'+js.meshes[n.mesh].primitives.indexOf(pr):''),names:[n.name,js.meshes[n.mesh].name,mat.name,imgName].join(' ').toLowerCase(),vao,bufs,count:idx.length,diff,col,pos,nor,J,W,bp,bn,node:n.i,skinned:!!(J&&W&&n.skin!=null&&PED.ibm),out:new Float32Array(pos.length),outN:new Float32Array(nor.length)});}}
   if(!PED.meshes.length)throw new Error("Aucun maillage trouvé dans ce .glb.");
-  PED.ready=true;PED.err='';pedPose(CHAR.pose==='none'?'repos':CHAR.pose);if(window.__applyOutfit)window.__applyOutfit();}
+  PED.ready=true;PED.err='';pedPose('tient');{let a=1e9,b=-1e9;PED.meshes.forEach(m=>{for(let k=1;k<m.out.length;k+=3){a=Math.min(a,m.out[k]);b=Math.max(b,m.out[k]);}});const H=b-a;  // taille humaine (≈1,78 m) quel que soit l'export
+    if(H>0&&(H<1.4||H>2.2)){const k=1.78/H,S=[k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1];PED.nodes.forEach((n,i)=>{if(n.parent<0)PED.rest[i]=mul4(S,PED.rest[i]);});}}
+  PED.err='';pedPose(CHAR.pose==='none'?'repos':CHAR.pose);if(window.__applyOutfit)window.__applyOutfit();}
 function pedWorlds(L){const W=new Array(L.length);const go=i=>{if(W[i])return W[i];const n=PED.nodes[i];W[i]=n.parent>=0?mul4(go(n.parent),L[i]):L[i];return W[i];};L.forEach((_,i)=>go(i));return W;}
 const pbone=names=>{for(const n of names){const i=PED.names[n.toLowerCase()];if(i!=null)return i;}return null;};
 function pedPose(kind){
@@ -2411,9 +2473,7 @@ function pedPose(kind){
     const sR=pos(B.rUA),eR=pos(B.rFA),hR=pos(B.rH),l1=vlen(vsub(eR,sR)),l2=vlen(vsub(hR,eR));
     const sh=B.lUA!=null?cv3(cv3([0,0,0],sR,.5),pos(B.lUA),.5):sR;
     const add=(p,...t)=>{let r=p.slice();for(const[v,k]of t)r=cv3(r,v,k);return r;};
-    let tR,tL,bendR,bendL,gF,gU;
-    if(kind==='vise'){tR=add(sh,[F,.5],[up,-.05],[R,.03]);tL=add(tR,[R,-.04],[up,-.03],[F,-.01]);bendR=add([0,0,0],[up,-1],[R,.8]);bendL=add([0,0,0],[up,-1],[R,-.8]);gF=vnorm(add(F,[up,.02]));gU=up;}
-    else{tR=add(sR,[up,-(l1+l2)*.92],[F,.17],[R,.03]);tL=null;bendR=F;gF=vnorm(add(F,[up,-.42]));gU=vnorm(add(up,[F,.42]));}
+    const T=poseT(kind,sR,B.lUA!=null?pos(B.lUA):null,sh,F,R,up,l1+l2);let tR=T.tR,tL=T.tL,bendR=T.bendR,bendL=T.bendL,gF=T.gF,gU=T.gU;
     const ik=(s,t,bend)=>{const d=vsub(t,s);let Lh=Math.min(vlen(d),l1+l2-1e-4);const dn=vnorm(d);const a=(l1*l1-l2*l2+Lh*Lh)/(2*Lh),hh=Math.sqrt(Math.max(0,l1*l1-a*a));
       const bn=vnorm(vsub(bend,cv3([0,0,0],dn,vdot(bend,dn))));return{e:cv3(cv3(s,dn,a),bn,hh),h:cv3(s,dn,Lh)};};
     let k=ik(sR,tR,bendR);rot(B.rUA,pos(B.rFA),k.e);rot(B.rFA,pos(B.rH),k.h);
@@ -2510,13 +2570,17 @@ if(SIM){
 /* v130 : vrai perso (.glb avec squelette) dans « En main » du studio */
 if(!SIM){
   const pm=t=>{const e=$('charMsg');if(e){let x=t;try{x=tr(t);}catch(_){}e.textContent=x;}},off=$('charPedOff');
-  async function pedUseMain(buf,save){try{await loadPed(buf);CHAR.usePed=true;if(save)await fetch('/api/ped',{method:'POST',body:buf});
-      if(save&&CHAR.pose==='none'&&scene)charSet('tient',null);else if(CHAR.pose!=='none')charSet(CHAR.pose,null);if(off)off.style.display='';
-      pm(PED.err||'Perso chargé ✓ Il reste enregistré pour la prochaine fois.');}catch(e){CHAR.usePed=false;pm('Ce fichier n’est pas un perso .glb valide.');}}
+  const offUI=()=>{if(off){off.style.display=PED.ready?'':'none';let t=CHAR.usePed?'Mannequin':'Remettre le perso';try{t=tr(t);}catch(_){}off.textContent=t;}const c=$('charCredit');if(c)c.style.display=(PED.ready&&CHAR.usePed&&PED.dflt)?'':'none';};
+  const pedOff=()=>{try{return localStorage.getItem('l1pedOff')==='1';}catch(_){return false;}};
+  async function pedUseMain(buf,save,dflt){try{await loadPed(buf);PED.dflt=!!dflt;CHAR.usePed=save||!pedOff();if(save){try{localStorage.removeItem('l1pedOff');}catch(_){}await fetch('/api/ped',{method:'POST',body:buf});}
+      if(save&&CHAR.pose==='none'&&scene&&localStorage.getItem('l1tab')==='perso')charSet('tient',null);else if(CHAR.pose!=='none')charSet(CHAR.pose,null);offUI();
+      pm(PED.err||(save?'Perso chargé ✓ Il reste enregistré pour la prochaine fois.':'Ton ped FiveM exporté en .glb (avec son squelette) : il remplace le mannequin et reste enregistré.'));}catch(e){CHAR.usePed=false;offUI();pm('Ce fichier n’est pas un perso .glb valide.');}}
   if($('charPedBtn'))$('charPedBtn').onclick=()=>$('charPedFile').click();
-  if($('charPedFile'))$('charPedFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)pedUseMain(await f.arrayBuffer(),true);};
-  if(off)off.onclick=()=>{CHAR.usePed=false;off.style.display='none';charSet(CHAR.pose,null);pm('Mannequin remis. Ton perso reste enregistré : réimporte-le quand tu veux.');};
-  fetch('/api/ped').then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b&&b.byteLength>100)pedUseMain(b,false);}).catch(()=>{});
+  if($('charPedFile'))$('charPedFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)pedUseMain(await f.arrayBuffer(),true,false);};
+  if(off)off.onclick=()=>{CHAR.usePed=!CHAR.usePed;try{CHAR.usePed?localStorage.removeItem('l1pedOff'):localStorage.setItem('l1pedOff','1');}catch(_){}
+    if(CHAR.pose!=='none')charSet(CHAR.pose,null);offUI();pm(CHAR.usePed?'Perso remis.':'Mannequin remis : choisis sa tenue plus haut.');};
+  fetch('/api/ped').then(r=>r.ok?r.arrayBuffer().then(b=>[b,false]):fetch('/api/ped-default').then(r2=>r2.ok?r2.arrayBuffer().then(b=>[b,true]):null))
+    .then(x=>{if(x&&x[0].byteLength>100)pedUseMain(x[0],false,x[1]);}).catch(()=>{});
 }
 if(simChan&&SIM)simChan.onmessage=ev=>{const m=ev.data;if(m&&m.t==='tex'&&scene){const seen=new Set();scene.meshes.forEach(me=>{const t=me.src&&me.src.tex;if(t&&t.name===m.name&&!seen.has(t)&&t.w===m.w&&t.h===m.h){seen.add(t);uploadTex(t,m.data);}});}};
 requestAnimationFrame(frame);
@@ -2524,8 +2588,17 @@ requestAnimationFrame(frame);
 let drag=null;const pts=new Map();
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,btn:e.button,d0:null};});
+const grabOn=()=>CHAR.grab&&CHAR.pose!=='none'&&scene&&CHAR.W;
+function grabMove(dx,dy,dz,rot){const c=charCamera(),fw=vnorm(vsub(c.c,c.eye)),rt=vnorm(vcross(fw,[0,1,0])),up=vcross(rt,fw),W=CHAR.W,a=CHAR.adj;
+  const lim=(id,v)=>{const i=$(id);return Math.max(+i.min,Math.min(+i.max,Math.round(v*2)/2));};
+  if(rot){a.y=lim('adjY',a.y+dx*.4);a.p=lim('adjP',a.p-dy*.4);}
+  else{const k=vlen(vsub(CHAR.hand||c.c,c.eye))*2*Math.tan(vfov(canvas.clientWidth/Math.max(1,canvas.clientHeight))/2)/Math.max(1,canvas.clientHeight)*50;
+    const d=cv3(cv3(cv3([0,0,0],rt,dx*k),up,-dy*k),fw,dz);
+    a.f=lim('adjF',a.f+vdot(d,[W[0],W[1],W[2]]));a.u=lim('adjU',a.u+vdot(d,[W[4],W[5],W[6]]));a.z=lim('adjZ',a.z+vdot(d,[W[8],W[9],W[10]]));}
+  adjUI();try{localStorage.setItem(adjKey(),JSON.stringify(a));}catch(_){}}
 canvas.addEventListener('pointermove',e=>{
   if(!drag||!scene)return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(grabOn()&&pts.size===1&&prev){grabMove(e.clientX-prev[0],e.clientY-prev[1],0,drag.btn===2);return;}
   if(pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(drag.d0)cam.dist*=drag.d0/d;drag.d0=d;return;}
   const dx=e.clientX-prev[0],dy=e.clientY-prev[1];
   if(drag.btn===2||e.shiftKey){const s=cam.dist*0.0015;const a=cam.yaw;cam.pan[0]+=(-Math.sin(a)*dx)*s*-1;cam.pan[2]+=(Math.cos(a)*dx)*s*-1;cam.pan[1]+=dy*s;}
@@ -2533,7 +2606,7 @@ canvas.addEventListener('pointermove',e=>{
 });
 const end=e=>{pts.delete(e.pointerId);if(pts.size===0)drag=null;else if(drag)drag.d0=null;};
 canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
-canvas.addEventListener('wheel',e=>{e.preventDefault();if(scene)cam.dist*=Math.exp(e.deltaY*0.0012);},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();if(grabOn()){grabMove(0,0,-Math.sign(e.deltaY)*0.5,false);return;}if(scene)cam.dist*=Math.exp(e.deltaY*0.0012);},{passive:false});
 $('reset').onclick=()=>scene&&resetView();
 for(const b of $('envSeg').children)b.onclick=()=>{envName=b.dataset.v;for(const x of $('envSeg').children)x.classList.toggle('on',x===b);if(typeof wake==='function')wake(1200);if(typeof bgKey!=='undefined')bgKey='';};
 for(const b of $('poseSeg').children)b.onclick=()=>{poseName=b.dataset.v;for(const x of $('poseSeg').children)x.classList.toggle('on',x===b);if(scene)resetView();};
@@ -3620,7 +3693,7 @@ function focusEl(tag){if(!scene||!scene.mats)return false;const b=elBox(tag);if(
   cam.pan=[w[0]-pc[0],w[1]-pc[1],w[2]-pc[2]];const r=Math.hypot(b.mx[0]-b.mn[0],b.mx[1]-b.mn[1],b.mx[2]-b.mn[2]);cam.dist=Math.max(r*4,scene.radius*0.9);cam.yaw=Math.PI/2;cam.pitch=0.25;$('spin').checked=false;return true;}
 document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test((e.target.tagName||''))||e.ctrlKey||e.metaKey||e.altKey)return;if(!st.sel||st.sel.kind!=='el')return;
   const m={g:'move',r:'rot',s:'scale'}[e.key.toLowerCase()];if(m){st.mouseMode=m;renderSel();e.preventDefault();}});
-canvas.addEventListener('pointerdown',e=>{st.down={x:e.clientX,y:e.clientY};if(e.button!==0||!scene)return;
+canvas.addEventListener('pointerdown',e=>{st.down={x:e.clientX,y:e.clientY};if(e.button!==0||!scene||(CHAR.grab&&CHAR.pose!=='none'))return;
   const hit=pick(e.clientX,e.clientY);const tag=hit&&tagOf(hit.mi);
   if(tag){const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];scene.meshes.forEach((m,mi)=>{if(tagOf(mi)!==tag)return;const P=m.src.pos;for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],P[i+k]);mx[k]=Math.max(mx[k],P[i+k]);}});
     const was=st.sel&&st.sel.kind==='el'&&st.sel.tag===tag;
@@ -3963,6 +4036,21 @@ function setTab(t){try{localStorage.setItem('l1tab',t);}catch(_){}
   {const h=$('studioTitle'),k={arme:'Créer ton arme',images:'Images & logos',export:'Exporter'}[t];if(h&&k){let x=k;try{x=tr(k);}catch(_){}h.textContent=x;}}
   try{[...document.querySelectorAll('#studio, aside .sec')].filter(e=>!e.classList.contains('tabhide')&&e.offsetParent).forEach(el=>{el.style.animation='none';void el.offsetWidth;el.style.animation='l1tabin .22s ease';});}catch(_){}}
 document.querySelectorAll('#tabbar .tb').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+CHAR.adj={f:0,u:0,z:0,p:0,y:0,r:0};
+const ADJ=[['adjF','f',' cm'],['adjU','u',' cm'],['adjZ','z',' cm'],['adjP','p','°'],['adjY','y','°'],['adjR','r','°']];
+const adjKey=()=>'l1adj_'+(scene?Math.round(scene.radius*1000)+'_'+scene.meshes.length:'0');
+function adjUI(){ADJ.forEach(([id,k,u])=>{const i=$(id);if(!i)return;i.value=CHAR.adj[k];$(id+'v').textContent=(+CHAR.adj[k])+u;});}
+function adjLoad(){let a=null;try{a=JSON.parse(localStorage.getItem(adjKey())||'null');}catch(_){}CHAR.adj=Object.assign({f:0,u:0,z:0,p:0,y:0,r:0},a||{});adjUI();}
+ADJ.forEach(([id,k])=>{const i=$(id);if(i)i.addEventListener('input',()=>{CHAR.adj[k]=+i.value;adjUI();try{localStorage.setItem(adjKey(),JSON.stringify(CHAR.adj));}catch(_){}});});
+function grabSet(on){CHAR.grab=!!on;const b=$('adjGrab'),h=$('adjGrabHint');if(b){let t=on?'✓ Souris sur l’arme — clique pour arrêter':'✋ Bouger l’arme à la souris';try{t=tr(t);}catch(_){}b.textContent=t;b.classList.toggle('alt',!on);}if(h)h.style.display=on?'':'none';canvas.style.cursor=on?'move':'';}
+if($('adjGrab'))$('adjGrab').onclick=()=>grabSet(!CHAR.grab);grabSet(false);
+if($('adjReset'))$('adjReset').onclick=()=>{CHAR.adj={f:0,u:0,z:0,p:0,y:0,r:0};adjUI();try{localStorage.removeItem(adjKey());}catch(_){}};
+{const _st=setTab;let poll=0;
+  const enter=()=>{clearInterval(poll);const no=$('charNo');if(no)no.style.display=scene?'none':'';
+    if(scene){adjLoad();if(CHAR.pose==='none')charSet(CHAR.keep||'tient',null);}
+    else poll=setInterval(()=>{if(scene&&localStorage.getItem('l1tab')==='perso')enter();},800);};
+  setTab=function(t){const was=CHAR.pose;_st(t);if(t==='perso')enter();else{clearInterval(poll);grabSet(false);if(was!=='none'){CHAR.keep=was;charSet('none',null);}}};
+  try{if(localStorage.getItem('l1tab')==='perso')enter();}catch(_){}}
 setTab((()=>{try{return localStorage.getItem('l1tab')||'arme';}catch(_){return 'arme';}})());
 
 /* ===================== Mes looks (styles réutilisables) ===================== */
@@ -5331,6 +5419,13 @@ const I18N_FRAG=[
 ['). Si elle a l\'air mélangée, c\'est qu\'elle est faite pour un autre personnage que ton ped.','). If it looks scrambled, it is made for a different character than your ped.','). Si se ve mezclada, es que está hecha para otro personaje distinto a tu ped.','). Se parecer embaralhada, é porque foi feita para outro personagem, não o seu ped.'],
 ['image(s) très grande(s) (','very large image(s) (','imagen(es) muy grande(s) (','imagem(ns) muito grande(s) ('],['s, ne touche pas à la vue)','s, do not touch the view)','s, no toques la vista)','s, não mexa na visualização)'],[' pixels · texture «',' pixels · texture «',' píxeles · textura «',' pixels · textura «']];
 const I18N_X=[
+['Mannequin','Mannequin','Maniquí','Manequim'],['Remettre le perso','Bring back the character','Volver al personaje','Voltar ao personagem'],['Perso remis.','Character back.','Personaje de vuelta.','Personagem de volta.'],['Mannequin remis : choisis sa tenue plus haut.','Mannequin back: pick its outfit above.','Maniquí de vuelta: elige su ropa más arriba.','Manequim de volta: escolha a roupa mais acima.'],
+['✋ Bouger l’arme à la souris','✋ Move the weapon with the mouse','✋ Mover el arma con el ratón','✋ Mover a arma com o mouse'],['✓ Souris sur l’arme — clique pour arrêter','✓ Mouse on the weapon — click to stop','✓ Ratón en el arma — clic para parar','✓ Mouse na arma — clique para parar'],['Clic gauche : déplacer · Clic droit : tourner · Molette : avancer / reculer','Left click: move · Right click: rotate · Wheel: forward / back','Clic izquierdo: mover · Clic derecho: girar · Rueda: adelante / atrás','Clique esquerdo: mover · Clique direito: girar · Roda: frente / trás'],
+['Perso','Avatar','Avatar','Avatar'],['Personnage','Character','Personaje','Personagem'],['Posture','Stance','Postura','Postura'],['Arme baissée','Lowered','Bajada','Abaixada'],['Visée','Aim','Apuntar','Mira'],['Une main','One hand','Una mano','Uma mão'],['Hanche','Hip','Cadera','Quadril'],['Prêt','Ready','Listo','Pronto'],['Repos','Rest','Reposo','Descanso'],
+['Placement de l’arme','Weapon placement','Posición del arma','Posição da arma'],['Déplace et tourne l’arme pour qu’elle tombe pile dans la main. Le réglage est gardé pour cette arme.','Move and turn the weapon so it sits right in the hand. The setting is kept for this weapon.','Mueve y gira el arma para que quede justo en la mano. El ajuste se guarda para esta arma.','Mova e gire a arma para ela ficar certinha na mão. O ajuste fica salvo para esta arma.'],
+['Avant / arrière','Forward / back','Adelante / atrás','Frente / trás'],['Haut / bas','Up / down','Arriba / abajo','Cima / baixo'],['Gauche / droite','Left / right','Izquierda / derecha','Esquerda / direita'],['Pointer haut / bas','Aim up / down','Apuntar arriba / abajo','Apontar cima / baixo'],['Pointer gauche / droite','Aim left / right','Apuntar izq. / der.','Apontar esq. / dir.'],['Pencher','Tilt','Inclinar','Inclinar'],['Remettre à zéro','Reset','Restablecer','Zerar'],
+['Charge d’abord une arme (onglet Arme) pour la voir en main.','Load a weapon first (Weapon tab) to see it in hand.','Carga primero un arma (pestaña Arma) para verla en mano.','Carregue primeiro uma arma (aba Arma) para vê-la na mão.'],
+['Tenue du perso','Character outfit','Ropa del personaje','Roupa do personagem'],['Torse nu','Shirtless','Sin camiseta','Sem camisa'],['Tactique','Tactical','Táctico','Tático'],['Peau','Skin','Piel','Pele'],
 ['Importer un vrai perso (.glb)','Import a real character (.glb)','Importar un personaje real (.glb)','Importar um personagem real (.glb)'],['Ton ped FiveM exporté en .glb (avec son squelette) : il remplace le mannequin et reste enregistré.','Your FiveM ped exported as .glb (with its skeleton): it replaces the mannequin and stays saved.','Tu ped de FiveM exportado en .glb (con su esqueleto): reemplaza al maniquí y queda guardado.','Seu ped do FiveM exportado em .glb (com o esqueleto): ele substitui o manequim e fica salvo.'],['Perso chargé ✓ Il reste enregistré pour la prochaine fois.','Character loaded ✓ It stays saved for next time.','Personaje cargado ✓ Queda guardado para la próxima vez.','Personagem carregado ✓ Fica salvo para a próxima vez.'],['Ce fichier n’est pas un perso .glb valide.','This file is not a valid .glb character.','Este archivo no es un personaje .glb válido.','Este arquivo não é um personagem .glb válido.'],['Mannequin remis. Ton perso reste enregistré : réimporte-le quand tu veux.','Mannequin restored. Your character stays saved: re-import it anytime.','Maniquí restaurado. Tu personaje queda guardado: vuelve a importarlo cuando quieras.','Manequim restaurado. Seu personagem fica salvo: importe de novo quando quiser.'],
 ['En main','In hand','En mano','Na mão'],['Vois ton arme tenue par un personnage, à taille réelle, comme en jeu.','See your weapon held by a character, at real size, like in game.','Mira tu arma en manos de un personaje, a tamaño real, como en el juego.','Veja sua arma na mão de um personagem, em tamanho real, como no jogo.'],['Sans','None','Sin','Sem'],['Arme tenue','Held','Sostenida','Segurando'],['En visée','Aiming','Apuntando','Mirando'],['Vue caméra','Camera view','Vista de cámara','Vista da câmera'],['Libre','Free','Libre','Livre'],['Épaule','Shoulder','Hombro','Ombro'],['1re personne','First person','Primera persona','Primeira pessoa'],['Profil','Profile','Perfil','Perfil'],
 ['Ta licence se termine bientôt','Your licence ends soon','Tu licencia termina pronto','Sua licença termina em breve'],['Il te reste','You have','Te quedan','Você ainda tem'],['Pour continuer à utiliser le studio, renouvelle-la : clique sur « Renouveler », le message est copié, il ne reste qu’à l’envoyer au vendeur.','To keep using the studio, renew it: click "Renew", the message is copied, just send it to the seller.','Para seguir usando el estudio, renuévala: haz clic en «Renovar», el mensaje se copia, solo tienes que enviarlo al vendedor.','Para continuar usando o estúdio, renove: clique em «Renovar», a mensagem é copiada, é só enviar ao vendedor.'],['Contact','Contact','Contacto','Contato'],['Plus tard','Later','Más tarde','Mais tarde'],['Renouveler','Renew','Renovar','Renovar'],['Message de renouvellement copié ✓ Colle-le au vendeur sur Discord.','Renewal message copied ✓ Paste it to the seller on Discord.','Mensaje de renovación copiado ✓ Pégalo al vendedor en Discord.','Mensagem de renovação copiada ✓ Cole para o vendedor no Discord.'],['Copie ce message et envoie-le au vendeur :','Copy this message and send it to the seller:','Copia este mensaje y envíalo al vendedor:','Copie esta mensagem e envie ao vendedor:'],

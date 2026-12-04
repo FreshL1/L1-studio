@@ -1,5 +1,21 @@
-L1 WEAPON STUDIO — VERSION 130 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 131 · EDITION PRO
 ============================================
+
+NOUVEAU EN VERSION 131 (onglet Perso)
+- Nouvel onglet « Perso » : ton arme tenue par un vrai personnage, à taille réelle.
+  Le perso apparaît quand tu ouvres l'onglet et disparaît quand tu en sors.
+- 6 postures : Arme baissée, Visée, Une main, Hanche, Prêt, Repos.
+- Placement de l'arme : bouton « Bouger l'arme à la souris » (clic gauche : déplacer,
+  clic droit : tourner, molette : avancer / reculer) + curseurs précis.
+  Le réglage est gardé pour chaque arme.
+- Perso fourni avec l'app (tenue tactique). Bouton « Mannequin » pour revenir au
+  mannequin, avec 3 tenues (Street, Torse nu, Tactique) et 3 couleurs de peau.
+- Import de ton propre perso .glb amélioré : squelettes Mixamo reconnus, textures
+  et relief du tissu, taille remise à l'échelle humaine automatiquement.
+
+CRÉDIT : personnage « Joe Ex4 personnage 2 » par JoeAbouAbdallah
+(https://sketchfab.com/JoeAbouAbdallah), licence CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/).
 
 NOUVEAU EN VERSION 130 (vrai personnage dans « En main »)
 - Onglet Décor › En main : nouveau bouton « Importer un vrai perso (.glb) ».
