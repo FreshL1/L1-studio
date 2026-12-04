@@ -1,5 +1,12 @@
-L1 WEAPON STUDIO — VERSION 118 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 119 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 119 (fond facon logo L1)
+- Ecran de demarrage et ecran d'accueil : la galaxie est remplacee par un
+  fond dans le style du logo L1 : eclairs rouges a gauche et verts a droite
+  qui crepitent vers le logo, lueurs rouge/verte qui vibrent a chaque
+  eclair, braises et etincelles qui montent.
+- Au clic sur "Entrer dans le studio", double gros eclair avant d'entrer.
 
 NOUVEAU EN VERSION 118 (logo integre, accueil galaxie)
 - Ecran de demarrage : le logo L1 est maintenant detoure et se fond dans
