@@ -2,3 +2,4 @@
 # Un n° de clé par ligne (6 caractères, affiché dans les messages Discord « cle n° »).
 # L'appli relit ce fichier au lancement puis toutes les 2 heures.
 # Pour bloquer : .\bloquer_cle.ps1 a1b2c3      Pour débloquer : .\bloquer_cle.ps1 a1b2c3 -Debloquer
+e15067  # bloquée le 04/12/2026
