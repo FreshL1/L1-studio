@@ -1,5 +1,10 @@
-L1 WEAPON STUDIO — VERSION 120 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 121 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 121 (logo sans fond)
+- Le logo L1 de l'ecran de demarrage et de l'accueil est maintenant
+  detoure proprement : plus aucun reste du fond de la photo (eclairs et
+  particules de l'image), seulement le logo, pose sur le fond anime.
 
 NOUVEAU EN VERSION 120 (spirale + eclairs)
 - Ecran de demarrage et accueil : la spirale d'etoiles qui tourne autour du
