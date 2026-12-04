@@ -639,6 +639,9 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
       <div class="seg" id="charPose"><button data-p="none">Sans</button><button data-p="tient">Arme tenue</button><button data-p="vise">En visée</button></div>
       <div id="charView" style="display:none;margin-top:8px"><label class="row">Vue caméra</label>
         <div class="seg"><button data-v="libre">Libre</button><button data-v="epaule">Épaule</button><button data-v="fps">1re personne</button><button data-v="profil">Profil</button></div></div>
+      <div style="display:flex;gap:6px;margin-top:8px"><button class="btn alt" id="charPedBtn" style="margin:0;flex:1">👤 Importer un vrai perso (.glb)</button><button class="btn alt" id="charPedOff" style="margin:0;flex:0 0 auto;width:auto;display:none" title="Revenir au mannequin">✕</button></div>
+      <input type="file" id="charPedFile" accept=".glb" style="display:none">
+      <div id="charMsg" style="font-size:11.5px;color:var(--muted);margin-top:6px">Ton ped FiveM exporté en .glb (avec son squelette) : il remplace le mannequin et reste enregistré.</div>
     </div>
     <div class="sec" data-tab="decor">
       <h2>Rotation</h2>
@@ -2503,6 +2506,17 @@ if(SIM){
   if(!new URLSearchParams(location.search).has('nopoll'))setInterval(poll,1500);poll();
   {const q=new URLSearchParams(location.search);CHAR.pose=q.get('p')||'vise';CHAR.view=q.get('v')||'epaule';mark();}
   fetch('/api/ped').then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b)usePed(b,false);else pedMsg("Pas encore de ped : le mannequin le remplace. Importe ton ped exporté depuis ton jeu (voir LISEZMOI).");});
+}
+/* v130 : vrai perso (.glb avec squelette) dans « En main » du studio */
+if(!SIM){
+  const pm=t=>{const e=$('charMsg');if(e){let x=t;try{x=tr(t);}catch(_){}e.textContent=x;}},off=$('charPedOff');
+  async function pedUseMain(buf,save){try{await loadPed(buf);CHAR.usePed=true;if(save)await fetch('/api/ped',{method:'POST',body:buf});
+      if(save&&CHAR.pose==='none'&&scene)charSet('tient',null);else if(CHAR.pose!=='none')charSet(CHAR.pose,null);if(off)off.style.display='';
+      pm(PED.err||'Perso chargé ✓ Il reste enregistré pour la prochaine fois.');}catch(e){CHAR.usePed=false;pm('Ce fichier n’est pas un perso .glb valide.');}}
+  if($('charPedBtn'))$('charPedBtn').onclick=()=>$('charPedFile').click();
+  if($('charPedFile'))$('charPedFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)pedUseMain(await f.arrayBuffer(),true);};
+  if(off)off.onclick=()=>{CHAR.usePed=false;off.style.display='none';charSet(CHAR.pose,null);pm('Mannequin remis. Ton perso reste enregistré : réimporte-le quand tu veux.');};
+  fetch('/api/ped').then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b&&b.byteLength>100)pedUseMain(b,false);}).catch(()=>{});
 }
 if(simChan&&SIM)simChan.onmessage=ev=>{const m=ev.data;if(m&&m.t==='tex'&&scene){const seen=new Set();scene.meshes.forEach(me=>{const t=me.src&&me.src.tex;if(t&&t.name===m.name&&!seen.has(t)&&t.w===m.w&&t.h===m.h){seen.add(t);uploadTex(t,m.data);}});}};
 requestAnimationFrame(frame);
@@ -5317,6 +5331,7 @@ const I18N_FRAG=[
 ['). Si elle a l\'air mélangée, c\'est qu\'elle est faite pour un autre personnage que ton ped.','). If it looks scrambled, it is made for a different character than your ped.','). Si se ve mezclada, es que está hecha para otro personaje distinto a tu ped.','). Se parecer embaralhada, é porque foi feita para outro personagem, não o seu ped.'],
 ['image(s) très grande(s) (','very large image(s) (','imagen(es) muy grande(s) (','imagem(ns) muito grande(s) ('],['s, ne touche pas à la vue)','s, do not touch the view)','s, no toques la vista)','s, não mexa na visualização)'],[' pixels · texture «',' pixels · texture «',' píxeles · textura «',' pixels · textura «']];
 const I18N_X=[
+['Importer un vrai perso (.glb)','Import a real character (.glb)','Importar un personaje real (.glb)','Importar um personagem real (.glb)'],['Ton ped FiveM exporté en .glb (avec son squelette) : il remplace le mannequin et reste enregistré.','Your FiveM ped exported as .glb (with its skeleton): it replaces the mannequin and stays saved.','Tu ped de FiveM exportado en .glb (con su esqueleto): reemplaza al maniquí y queda guardado.','Seu ped do FiveM exportado em .glb (com o esqueleto): ele substitui o manequim e fica salvo.'],['Perso chargé ✓ Il reste enregistré pour la prochaine fois.','Character loaded ✓ It stays saved for next time.','Personaje cargado ✓ Queda guardado para la próxima vez.','Personagem carregado ✓ Fica salvo para a próxima vez.'],['Ce fichier n’est pas un perso .glb valide.','This file is not a valid .glb character.','Este archivo no es un personaje .glb válido.','Este arquivo não é um personagem .glb válido.'],['Mannequin remis. Ton perso reste enregistré : réimporte-le quand tu veux.','Mannequin restored. Your character stays saved: re-import it anytime.','Maniquí restaurado. Tu personaje queda guardado: vuelve a importarlo cuando quieras.','Manequim restaurado. Seu personagem fica salvo: importe de novo quando quiser.'],
 ['En main','In hand','En mano','Na mão'],['Vois ton arme tenue par un personnage, à taille réelle, comme en jeu.','See your weapon held by a character, at real size, like in game.','Mira tu arma en manos de un personaje, a tamaño real, como en el juego.','Veja sua arma na mão de um personagem, em tamanho real, como no jogo.'],['Sans','None','Sin','Sem'],['Arme tenue','Held','Sostenida','Segurando'],['En visée','Aiming','Apuntando','Mirando'],['Vue caméra','Camera view','Vista de cámara','Vista da câmera'],['Libre','Free','Libre','Livre'],['Épaule','Shoulder','Hombro','Ombro'],['1re personne','First person','Primera persona','Primeira pessoa'],['Profil','Profile','Perfil','Perfil'],
 ['Ta licence se termine bientôt','Your licence ends soon','Tu licencia termina pronto','Sua licença termina em breve'],['Il te reste','You have','Te quedan','Você ainda tem'],['Pour continuer à utiliser le studio, renouvelle-la : clique sur « Renouveler », le message est copié, il ne reste qu’à l’envoyer au vendeur.','To keep using the studio, renew it: click "Renew", the message is copied, just send it to the seller.','Para seguir usando el estudio, renuévala: haz clic en «Renovar», el mensaje se copia, solo tienes que enviarlo al vendedor.','Para continuar usando o estúdio, renove: clique em «Renovar», a mensagem é copiada, é só enviar ao vendedor.'],['Contact','Contact','Contacto','Contato'],['Plus tard','Later','Más tarde','Mais tarde'],['Renouveler','Renew','Renovar','Renovar'],['Message de renouvellement copié ✓ Colle-le au vendeur sur Discord.','Renewal message copied ✓ Paste it to the seller on Discord.','Mensaje de renovación copiado ✓ Pégalo al vendedor en Discord.','Mensagem de renovação copiada ✓ Cole para o vendedor no Discord.'],['Copie ce message et envoie-le au vendeur :','Copy this message and send it to the seller:','Copia este mensaje y envíalo al vendedor:','Copie esta mensagem e envie ao vendedor:'],
 ['Exporter','Export','Exportar','Exportar'],['Images & logos','Images & logos','Imágenes y logos','Imagens e logos'],

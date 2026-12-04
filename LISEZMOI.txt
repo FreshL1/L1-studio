@@ -1,5 +1,12 @@
-L1 WEAPON STUDIO — VERSION 129 · EDITION PRO
-=============================================
+L1 WEAPON STUDIO — VERSION 130 · EDITION PRO
+============================================
+
+NOUVEAU EN VERSION 130 (vrai personnage dans « En main »)
+- Onglet Décor › En main : nouveau bouton « Importer un vrai perso (.glb) ».
+  Exporte ton ped FiveM en .glb (avec son squelette) : il remplace le mannequin
+  gris, tient l'arme dans les poses « Arme tenue » / « En visée », et reste
+  enregistré pour la prochaine fois.
+- Bouton ✕ pour revenir au mannequin à tout moment.
 
 NOUVEAU EN VERSION 129 (arme en main)
   - Onglet Décor > « En main » : vois ton arme tenue par un personnage, à taille
