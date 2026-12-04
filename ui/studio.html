@@ -1243,7 +1243,7 @@ function fxNameTex(){const txt=fxNameText();if(txt===nmKey&&nmTex)return nmTex;n
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   nmAsp=H/W;return nmTex;}
 /* anneaux holographiques + nom, dessinés après l'arme (l'avant des anneaux passe devant elle) */
-function fxRings(proj,view,eye,pc,fy,R,fr,led,p,t){if(!RGP||!fxOn('fxRings'))return;
+function fxRings(proj,view,eye,pc,fy,R,fr,led,p,t){if(!RGP||!fxOn('fxRings')||p<0)return;
   const HE=fxHoloEnd(),tt=p*fxDur(),alp=p<0?1:fxEase((tt-HE*.8)/.8);if(alp<=0)return;
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);gl.depthMask(false);
   gl.useProgram(RGP);gl.uniformMatrix4fv(RGU.uProj,false,proj);gl.uniformMatrix4fv(RGU.uView,false,view);gl.uniform3fv(RGU.fLed,led);gl.uniform1f(RGU.uT,t);
@@ -4094,7 +4094,7 @@ if($('updFile'))$('updFile').onchange=async e=>{const f=e.target.files&&e.target
   const go=await new Promise(res=>{if(typeof l1Modal==='function')l1Modal('Mettre à jour l\'appli ?','<p>Fichier : <b>'+f.name+'</b></p><p>Le nouvel <b>L1WeaponStudio.exe</b> va remplacer l\'ancien, puis l\'appli redémarre.</p>',[{label:'Annuler',onClick:()=>res(false)},{label:'Mettre à jour',primary:true,onClick:()=>res(true)}]);else res(confirm('Appliquer la mise à jour « '+f.name+' » ?'));});
   if(!go)return;
   try{stMsg('⏳ Application de la mise à jour…');const r=await fetch('/api/apply-update',{method:'POST',body:await f.arrayBuffer()});const j=await r.json().catch(()=>({}));
-    if(j&&j.ok){const body='<p>Mise à jour installée ✓</p><p>Clique sur <b>Redémarrer</b> (ou ferme puis rouvre <b>L1WeaponStudio.exe</b>) pour lancer la nouvelle version.</p>';const rs=()=>{fetch('/api/restart',{method:'POST'}).catch(()=>{});stMsg('⏳ Redémarrage…');};
+    if(j&&j.ok){const body='<p>Mise à jour installée ✓</p><p>Clique sur <b>Redémarrer</b> (ou ferme puis rouvre <b>L1WeaponStudio.exe</b>) pour lancer la nouvelle version.</p>';const rs=()=>{try{localStorage.setItem('l1skipSplash',Date.now());}catch(_){}fetch('/api/restart',{method:'POST'}).catch(()=>{});stMsg('⏳ Redémarrage…');};
       if(typeof l1Modal==='function')l1Modal('Mise à jour appliquée ✓',body,[{label:'Plus tard'},{label:'Redémarrer',primary:true,onClick:rs}]);else{stMsg('Mise à jour appliquée ✓ — redémarrage…','ok');rs();}}
     else stMsg('Mise à jour refusée : '+((j&&j.error)||'fichier invalide'),'err');}
   catch(err){stMsg('Mise à jour impossible : '+err.message,'err');}};
@@ -4106,7 +4106,7 @@ if($('updFile'))$('updFile').onchange=async e=>{const f=e.target.files&&e.target
     try{if(typeof doAutosave==='function'&&st.models&&st.models.length)await doAutosave();}catch(e){}
     stMsg('⏳ Téléchargement de la version '+j.latest+'…');if($('busy'))$('busy').classList.add('on');
     try{const r=await fetch('/api/update-install',{method:'POST'});const k=await r.json().catch(()=>({}));
-      if(k&&k.ok){stMsg('Mise à jour installée ✓ — redémarrage…','ok');setTimeout(()=>fetch('/api/restart',{method:'POST'}).catch(()=>{}),700);}
+      if(k&&k.ok){stMsg('Mise à jour installée ✓ — redémarrage…','ok');try{localStorage.setItem('l1skipSplash',Date.now());}catch(_){}setTimeout(()=>fetch('/api/restart',{method:'POST'}).catch(()=>{}),700);}
       else stMsg('Mise à jour impossible : '+((k&&k.error)||'erreur'),'err');}
     catch(e){stMsg('Mise à jour impossible : '+e.message,'err');}
     finally{if($('busy'))$('busy').classList.remove('on');}
@@ -4211,7 +4211,10 @@ function l1Galaxy(cv,o){o=Object.assign({cx:.5,cy:.47,size:1,dim:1},o||{});const
     raf=requestAnimationFrame(draw);}
   raf=requestAnimationFrame(draw);
   return{warp(){warp=.01;spawn(-1,true);spawn(1,true);},stop(){run=false;cancelAnimationFrame(raf);removeEventListener('resize',rs);},start(){if(run)return;run=true;last=performance.now();addEventListener('resize',rs);rs();raf=requestAnimationFrame(draw);}};}
-(function(){const s=$('l1splash');if(!s)return;const GX=l1Galaxy($('l1gx'));const t0=performance.now();
+(function(){const s=$('l1splash');if(!s)return;
+  /* redemarrage juste apres une mise a jour : pas d'ecran de demarrage */
+  try{const k=+localStorage.getItem('l1skipSplash')||0;localStorage.removeItem('l1skipSplash');if(Date.now()-k<120000){s.remove();return;}}catch(_){}
+  const GX=l1Galaxy($('l1gx'));const t0=performance.now();
   /* barre de chargement puis bouton */
   let loaded=document.readyState==='complete';if(!loaded)addEventListener('load',()=>{loaded=true;});setTimeout(()=>{loaded=true;},5000);
   const bar=s.querySelector('.bar i'),stx=$('l1spSt'),T=(m)=>{try{return tr(m);}catch(_){return m;}};let lastMsg='',ready=false;

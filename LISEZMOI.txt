@@ -1,5 +1,11 @@
-L1 WEAPON STUDIO — VERSION 122 · EDITION PRO
-===========================================
+L1 WEAPON STUDIO — VERSION 123 · EDITION PRO
+=============================================
+
+NOUVEAU EN VERSION 123 (confort)
+  - Après une mise à jour automatique, l'app redémarre directement dans le studio
+    (plus besoin de recliquer sur « Entrer dans le studio »).
+  - Le nom holographique et les anneaux n'apparaissent plus pendant que tu modifies
+    l'arme : ils ne s'affichent que pendant l'aperçu de l'effet et la vidéo.
 
 NOUVEAU EN VERSION 122 (nom holographique lisible)
 - Le nom de l'arme en 3D (effet "Anneaux holo + nom") est maintenant net et
