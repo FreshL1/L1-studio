@@ -3832,7 +3832,20 @@ loadMyImages();loadProjects();histUI();
 
 /* ===================== Licence ===================== */
 let LIC=null;
-async function licCheck(){try{LIC=await (await _fetch0('/api/licence')).json();}catch(_){return;}licUI();}
+/* v128 : rappel 3 jours avant la fin de la licence + bouton Renouveler */
+function licT(m){try{return tr(m);}catch(_){return m;}}
+function licRenewMsg(){return 'Salut ! Je veux renouveler ma licence L1 Weapon Studio.\nClient : '+((LIC&&LIC.name)||'?')+'\nN° de clé : '+((LIC&&LIC.id)||'?')+'\nCode PC : '+((LIC&&LIC.code)||'?');}
+function licRenew(){const t=licRenewMsg(),ok=()=>stMsg(licT('Message de renouvellement copié ✓ Colle-le au vendeur sur Discord.'),'ok');
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok).catch(()=>{prompt(licT('Copie ce message et envoie-le au vendeur :'),t);});else prompt(licT('Copie ce message et envoie-le au vendeur :'),t);}
+function licRemind(){try{if(!LIC||!LIC.ok||LIC.seconds_left==null||LIC.seconds_left>3*86400)return;
+  const key=(LIC.id||'')+'|'+new Date().toDateString();if(localStorage.getItem('l1remind')===key||window.__licReminded)return;
+  const tv=document.getElementById('tutoOv');if(document.getElementById('l1splash')||document.querySelector('.l1modal-ov')||(tv&&getComputedStyle(tv).display!=='none'&&getComputedStyle(tv).visibility!=='hidden')){setTimeout(licRemind,2500);return;}
+  window.__licReminded=1;localStorage.setItem('l1remind',key);
+  const left=($('licBadge').textContent||'').replace(/^[^\d]*/,'').trim(),esc=x=>String(x||'').replace(/</g,'&lt;');
+  l1Modal('⏳ '+licT('Ta licence se termine bientôt'),
+    '<p style="margin:0 0 8px">'+licT('Il te reste')+' <b>'+esc(left)+'</b>.</p><p style="margin:0 0 8px">'+licT('Pour continuer à utiliser le studio, renouvelle-la : clique sur « Renouveler », le message est copié, il ne reste qu’à l’envoyer au vendeur.')+'</p>'+(LIC.contact?'<p style="margin:0;color:var(--muted)">'+licT('Contact')+' : <b style="color:var(--text)">'+esc(LIC.contact)+'</b></p>':''),
+    [{label:licT('Plus tard')},{label:licT('Renouveler'),primary:true,onClick:licRenew}]);}catch(_){}}
+async function licCheck(){try{LIC=await (await _fetch0('/api/licence')).json();}catch(_){return;}licUI();licRemind();}
 function licUI(){const ok=!!(LIC&&LIC.ok),b=$('licBadge');$('licGate').classList.toggle('hidden',ok);$('licCode').textContent=(LIC&&LIC.code)||'—';$('licContact').textContent=(LIC&&LIC.contact)||'';
   if(!ok&&LIC&&LIC.reason){$('licMsg').className='msg err';$('licMsg').textContent=LIC.reason;}
   if(ok){const sl=LIC.seconds_left;const txt=sl==null?'À vie':sl<5400?Math.max(0,Math.round(sl/60))+' min':sl<172800?Math.round(sl/3600)+' h':(()=>{const d=Math.round(sl/86400);let L='fr';try{L=LANG;}catch(_){}const W={fr:['jour','jours'],en:['day','days'],es:['día','días'],pt:['dia','dias']}[L]||['jour','jours'];return d+' '+W[d>1?1:0];})();const soon=sl!=null&&sl<=7*86400;
@@ -3851,7 +3864,8 @@ $('licBadge').onclick=e=>{e.stopPropagation();const p=$('licPop');if(!p.classLis
   const fd=d=>{if(!d)return '—';const dt=new Date(d.includes(':')?d.replace(' ','T'):d+'T12:00');return isNaN(dt)?d:(d.includes(':')?dt.toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):dt.toLocaleDateString('fr-FR'));};
   p.innerHTML=`<b style="font-size:13.5px">Licence L1 Weapon Studio</b><table><tr><td>Client</td><td>${(LIC.name||'').replace(/</g,'&lt;')}</td></tr><tr><td>Édition</td><td>${LIC.plan==='pro'?'Pro':'Standard'}</td></tr>
     <tr><td>Valable</td><td>${LIC.expires?"jusqu'au "+fd(LIC.expires):'À vie'}</td></tr><tr><td>Clé délivrée le</td><td>${fd(LIC.issued)}</td></tr><tr><td>Liée au PC</td><td>${LIC.bound?'Oui ('+LIC.code+')':'Non'}</td></tr><tr><td>N° de clé</td><td>${LIC.id}</td></tr></table>
-    <button class="btn" id="licChange">Changer de clé</button>`;p.classList.remove('hidden');
+    ${LIC.expires?'<button class="btn go" id="licRenewBtn" style="margin-bottom:6px">'+licT('Renouveler')+'</button>':''}<button class="btn" id="licChange">Changer de clé</button>`;p.classList.remove('hidden');
+  if($('licRenewBtn'))$('licRenewBtn').onclick=()=>{p.classList.add('hidden');licRenew();};
   $('licChange').onclick=async()=>{if(!confirm('Retirer la licence de ce PC ? Tu devras recoller une clé.'))return;await _fetch0('/api/licence-remove',{method:'POST'});p.classList.add('hidden');LIC={ok:false,code:LIC.code,contact:LIC.contact};licUI();};};
 document.addEventListener('click',e=>{const p=$('licPop');if(!p.contains(e.target)&&e.target!==$('licBadge'))p.classList.add('hidden');});
 licCheck();setInterval(()=>{if(LIC&&LIC.ok&&LIC.seconds_left!=null)licCheck();},30000);
@@ -5292,6 +5306,7 @@ const I18N_FRAG=[
 ['). Si elle a l\'air mélangée, c\'est qu\'elle est faite pour un autre personnage que ton ped.','). If it looks scrambled, it is made for a different character than your ped.','). Si se ve mezclada, es que está hecha para otro personaje distinto a tu ped.','). Se parecer embaralhada, é porque foi feita para outro personagem, não o seu ped.'],
 ['image(s) très grande(s) (','very large image(s) (','imagen(es) muy grande(s) (','imagem(ns) muito grande(s) ('],['s, ne touche pas à la vue)','s, do not touch the view)','s, no toques la vista)','s, não mexa na visualização)'],[' pixels · texture «',' pixels · texture «',' píxeles · textura «',' pixels · textura «']];
 const I18N_X=[
+['Ta licence se termine bientôt','Your licence ends soon','Tu licencia termina pronto','Sua licença termina em breve'],['Il te reste','You have','Te quedan','Você ainda tem'],['Pour continuer à utiliser le studio, renouvelle-la : clique sur « Renouveler », le message est copié, il ne reste qu’à l’envoyer au vendeur.','To keep using the studio, renew it: click "Renew", the message is copied, just send it to the seller.','Para seguir usando el estudio, renuévala: haz clic en «Renovar», el mensaje se copia, solo tienes que enviarlo al vendedor.','Para continuar usando o estúdio, renove: clique em «Renovar», a mensagem é copiada, é só enviar ao vendedor.'],['Contact','Contact','Contacto','Contato'],['Plus tard','Later','Más tarde','Mais tarde'],['Renouveler','Renew','Renovar','Renovar'],['Message de renouvellement copié ✓ Colle-le au vendeur sur Discord.','Renewal message copied ✓ Paste it to the seller on Discord.','Mensaje de renovación copiado ✓ Pégalo al vendedor en Discord.','Mensagem de renovação copiada ✓ Cole para o vendedor no Discord.'],['Copie ce message et envoie-le au vendeur :','Copy this message and send it to the seller:','Copia este mensaje y envíalo al vendedor:','Copie esta mensagem e envie ao vendedor:'],
 ['Exporter','Export','Exportar','Exportar'],['Images & logos','Images & logos','Imágenes y logos','Imagens e logos'],
 ['⚡ Exporter sans animation','⚡ Export without animation','⚡ Exportar sin animación','⚡ Exportar sem animação'],['Exporte tout de suite, sans faire tourner l’arme (plus rapide)','Exports right away, without spinning the weapon (faster)','Exporta al instante, sin girar el arma (más rápido)','Exporta na hora, sem girar a arma (mais rápido)'],
 ['Chargement…','Loading…','Cargando…','Carregando…'],['Chargement du moteur 3D…','Loading the 3D engine…','Cargando el motor 3D…','Carregando o motor 3D…'],['Préparation des styles…','Preparing the styles…','Preparando los estilos…','Preparando os estilos…'],['Initialisation du studio…','Starting the studio…','Iniciando el estudio…','Iniciando o estúdio…'],['Prêt !','Ready!','¡Listo!','Pronto!'],['Weapon Studio','Weapon Studio','Weapon Studio','Weapon Studio'],

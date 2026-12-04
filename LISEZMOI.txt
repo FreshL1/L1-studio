@@ -1,5 +1,11 @@
-L1 WEAPON STUDIO — VERSION 127 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 128 · EDITION PRO
 =============================================
+
+NOUVEAU EN VERSION 128 (rappel de licence)
+  - 3 jours avant la fin de ta licence, un rappel s'affiche (une fois par jour)
+    avec un bouton « Renouveler » : le message à envoyer au vendeur est copié
+    tout seul (nom, n° de clé, code PC).
+  - Le bouton « Renouveler » est aussi dans le détail de la licence (en haut à gauche).
 
 NOUVEAU EN VERSION 127 (finitions)
   - Le temps de licence restant s'affiche en entier (« 4 jours »), dans ta langue.
