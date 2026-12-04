@@ -1,5 +1,14 @@
-L1 WEAPON STUDIO — VERSION 124 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 125 · EDITION PRO
 =============================================
+
+NOUVEAU EN VERSION 125 (interface plus propre)
+  - Accueil : vraies icônes sur les cartes, titre qui ne passe plus sur le logo,
+    cartes en 2×2 quand la fenêtre est étroite.
+  - Le panneau de gauche affiche le bon titre selon l'onglet (« Exporter »…).
+  - Le choix de langue est rangé sur la ligne Accueil / Tuto / Aide / MAJ.
+  - Le texte d'intro disparaît une fois l'arme chargée.
+  - Fenêtre étroite : l'arme tient entière à l'écran (plus coupée à droite).
+  - L'aide « Clic-glisser… » s'efface toute seule après quelques secondes.
 
 NOUVEAU EN VERSION 124 (export plus fiable)
   - Nouveau bouton « ⚡ Exporter sans animation » : l'export part tout de suite,
