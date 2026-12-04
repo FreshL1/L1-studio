@@ -1,5 +1,9 @@
-L1 WEAPON STUDIO — VERSION 119 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 120 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 120 (spirale + eclairs)
+- Ecran de demarrage et accueil : la spirale d'etoiles qui tourne autour du
+  logo revient, en plus des eclairs rouge/vert et des braises.
 
 NOUVEAU EN VERSION 119 (fond facon logo L1)
 - Ecran de demarrage et ecran d'accueil : la galaxie est remplacee par un
