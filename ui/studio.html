@@ -245,6 +245,8 @@
   .hint{left:50%;transform:translateX(-50%);font-weight:500;transition:opacity .8s}
   .hint.gone{opacity:0} body.hasModel aside .sub{display:none}
   .adjRow{margin:7px 0}.adjL{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:2px}.adjL b{font-weight:600;color:var(--text);font-size:11px}.adjRow .rw{display:flex;width:100%}.adjRow .rw input{flex:1;width:100%}.adjRow .rv{display:none}
+.drwSeg{display:grid!important;grid-template-columns:repeat(3,1fr)}.drwSeg button{font-size:11.5px!important;padding:6px 2px!important}
+#drawOv{position:fixed;pointer-events:none;z-index:40}
 .skinSw{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.15);padding:0;cursor:pointer;flex:0 0 auto}.skinSw.go{border-color:var(--acc,#e33);box-shadow:0 0 0 2px rgba(0,0,0,.4)}
 aside .hint{position:static!important;transform:none!important;left:auto;bottom:auto;background:none!important;border:0!important;padding:0!important;backdrop-filter:none!important;pointer-events:auto;font-weight:400}
 
@@ -559,6 +561,23 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
           <div id="myImgGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0"></div>
           <button class="btn" id="impStk">➕ Importer mes stickers / logos</button><input type="file" id="impStkFile" accept="image/*" multiple>
           <div style="font-size:11.5px;color:var(--muted);margin-top:4px">Clique ensuite sur l'arme pour la poser (ou glisse l'image directement sur l'arme). Le fond uni est enlevé tout seul. Clique sur l'image posée pour régler : fond transparent, dégradé, fondu, contour, ombre, rendu peint sur le métal.</div>
+        </details>
+        <details class="grp" open data-tab="images" id="drwSec"><summary>Chaînes &amp; pics</summary>
+          <label class="row">Type de chaîne</label>
+          <div class="seg drwSeg" id="chType"><button data-v="maillons" class="go">⛓ Maillons</button><button data-v="billes">● Billes</button><button data-v="corde">🪢 Corde</button><button data-v="cordon">〰 Cordon</button><button data-v="ruban">🎀 Ruban</button><button data-v="slime">💧 Slime</button></div>
+          <div class="adjRow"><div class="adjL"><span>Épaisseur</span><b id="chThickV">6 mm</b></div><input type="range" id="chThick" min="1" max="20" step="0.5" value="6"></div>
+          <div class="adjRow"><div class="adjL"><span>Affaissement</span><b id="chSagV">0 %</b></div><input type="range" id="chSag" min="0" max="100" step="1" value="0"></div>
+          <div style="display:flex;gap:8px;align-items:center;margin:6px 0"><label class="row" style="margin:0;flex:1">Détail <select id="chDet"><option value="bas">Léger</option><option value="moyen" selected>Moyen (conseillé)</option><option value="haut">Fin</option></select></label><input type="color" id="chCol" value="#d8dce2" title="Couleur"></div>
+          <label class="row" style="margin:2px 0 6px"><input type="checkbox" id="chClosed"> Fermée (boucle)</label>
+          <button class="btn" id="chDraw">✏️ Dessiner la chaîne</button>
+          <div style="font-size:11.5px;color:var(--muted);margin:2px 0 10px">Choisis le type, clique « Dessiner » puis trace la chaîne à la souris, sur l’arme ou à côté. Clic droit : tourner la vue.</div>
+          <label class="row">Type de pic</label>
+          <div class="seg drwSeg" id="pkType"><button data-v="pic" class="go">▲ Pic</button><button data-v="corne">🦏 Corne</button><button data-v="epine">🌵 Épine</button></div>
+          <div class="adjRow"><div class="adjL"><span>Longueur</span><b id="pkLenV">20 mm</b></div><input type="range" id="pkLen" min="3" max="80" step="1" value="20"></div>
+          <div class="adjRow"><div class="adjL"><span>Largeur</span><b id="pkWV">6 mm</b></div><input type="range" id="pkW" min="1" max="20" step="0.5" value="6"></div>
+          <div class="adjRow" id="pkCurveRow" style="display:none"><div class="adjL"><span>Courbure</span><b id="pkCurveV">40 %</b></div><input type="range" id="pkCurve" min="0" max="100" step="1" value="40"></div>
+          <div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="btn" id="pkPlace" style="margin:0;flex:1">📍 Poser des pics</button><input type="color" id="pkCol" value="#d8dce2" title="Couleur"></div>
+          <div style="font-size:11.5px;color:var(--muted);margin:2px 0 4px">Clique sur l’arme pour planter un pic, autant que tu veux. Échap ou reclique le bouton pour arrêter. Clique ensuite sur un pic ou une chaîne pour le régler, le déplacer ou le supprimer.</div>
         </details>
         <details class="grp" open data-tab="images"><summary>Mes formes 3D</summary>
           <div id="shapeGrid" class="hidden"></div>
@@ -2565,7 +2584,7 @@ function grabMove(dx,dy,dz,rot){const c=charCamera(),fw=vnorm(vsub(c.c,c.eye)),r
     a.f=lim('adjF',a.f+vdot(d,[W[0],W[1],W[2]]));a.u=lim('adjU',a.u+vdot(d,[W[4],W[5],W[6]]));a.z=lim('adjZ',a.z+vdot(d,[W[8],W[9],W[10]]));}
   adjUI();try{localStorage.setItem(adjKey(),JSON.stringify(a));}catch(_){}}
 canvas.addEventListener('pointermove',e=>{
-  if(!drag||!scene)return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(!drag||!scene)return;if(window.DRW&&DRW.mode&&drag.btn===0)return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
   if(grabOn()&&pts.size===1&&prev){grabMove(e.clientX-prev[0],e.clientY-prev[1],0,drag.btn===2);return;}
   if(pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(drag.d0)cam.dist*=drag.d0/d;drag.d0=d;return;}
   const dx=e.clientX-prev[0],dy=e.clientY-prev[1];
@@ -3608,13 +3627,14 @@ function renderSel(){const box=$('selBox');const s=st.sel;
   else if(tag.startsWith('objet_')){const ob=st.objects[+tag.split('_')[1]];if(!ob)return;
     if(!ob.shape){const kc=row(`Garder les couleurs du modèle <input type="checkbox" ${ob.keep_colors!==false?'checked':''}>`);kc.querySelector('input').onchange=e=>{ob.keep_colors=e.target.checked;renderSel();autoPreview();};box.appendChild(kc);}
     {const keep=!ob.shape&&ob.keep_colors!==false;const r=row(`${keep?'Couleur des parties sans couleur':'Couleur'} <input type="color" value="${ob.color}">`);r.querySelector('input').onchange=e=>{ob.color=e.target.value;renderObjects();autoPreview();};box.appendChild(r);}
-    const sz=row(`Taille (cm) <input type="range" min="3" max="150" value="${Math.round(ob.size*10)}">`);sz.querySelector('input').onchange=e=>{ob.size=e.target.value/10;autoPreview();};box.appendChild(sz);
+    const drawn=(ob.shape||'').startsWith('@');if(drawn)drwRows(ob,row,box);
+    if(!drawn){const sz=row(`Taille (cm) <input type="range" min="3" max="150" value="${Math.round(ob.size*10)}">`);sz.querySelector('input').onchange=e=>{ob.size=e.target.value/10;autoPreview();};box.appendChild(sz);
     ob.scale=ob.scale||[1,ob.depth||1,1];
     [['Largeur',0],['Hauteur',2],['Épaisseur',1]].forEach(([lb,i])=>{const rr=row(`${lb} <input type="range" min="10" max="300" step="5" value="${Math.round(ob.scale[i]*100)}"><small style="width:40px;text-align:right">${Math.round(ob.scale[i]*100)} %</small>`);
-      const inp=rr.querySelector('input'),sm=rr.querySelector('small');inp.oninput=e=>{sm.textContent=e.target.value+' %';};inp.onchange=e=>{ob.scale[i]=e.target.value/100;autoPreview();};box.appendChild(rr);});
+      const inp=rr.querySelector('input'),sm=rr.querySelector('small');inp.oninput=e=>{sm.textContent=e.target.value+' %';};inp.onchange=e=>{ob.scale[i]=e.target.value/100;autoPreview();};box.appendChild(rr);});}
     [['Pencher',0],['Incliner',1],['Tourner',2]].forEach(([lb,i])=>{const rr=row(`${lb} <input type="range" min="-180" max="180" value="${ob.rot[i]}"><small style="width:42px;text-align:right">${ob.rot[i]}°</small>`);const inp=rr.querySelector('input'),sm=rr.querySelector('small');inp.oninput=e=>{sm.textContent=e.target.value+'°';};inp.onchange=e=>{ob.rot[i]=+e.target.value;autoPreview();};box.appendChild(rr);});
     const rf=row(`Finition <select>${`<option value="mat">Mat (pas brillant)</option><option value="satine">Satiné</option><option value="brillant">Brillant</option><option value="miroir">Miroir (très brillant)</option>`}</select>`);const fs=rf.querySelector('select');fs.value=ob.finish||'brillant';fs.onchange=e=>{ob.finish=e.target.value;autoPreview();};box.appendChild(rf);
-    {const hg=row(`Accrochée au bout de la chaîne <input type="checkbox" ${ob.hang!==false?'checked':''}>`);hg.querySelector('input').onchange=e=>{ob.hang=e.target.checked;ob.move=[0,0,0];build(false);};box.appendChild(hg);}
+    if(!drawn){const hg=row(`Accrochée au bout de la chaîne <input type="checkbox" ${ob.hang!==false?'checked':''}>`);hg.querySelector('input').onchange=e=>{ob.hang=e.target.checked;ob.move=[0,0,0];build(false);};box.appendChild(hg);}
     if(!ob.shape){const ry=row(`Modèle Y-haut (Blender) <input type="checkbox" ${ob.yup?'checked':''}>`);ry.querySelector('input').onchange=e=>{ob.yup=e.target.checked;autoPreview();};box.appendChild(ry);}
     btn('🗑️ Supprimer cet objet',()=>{st.objects.splice(+tag.split('_')[1],1);st.sel=null;renderObjects();renderSel();build(false);});}
   btn('🎯 Voir où il est',()=>focusEl(tag));
@@ -3649,6 +3669,64 @@ $('obFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.le
 $('myShapeDrop').addEventListener('dragleave',()=>{$('myShapeDrop').style.borderColor='#5a4630';});
 $('myShapeDrop').addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();$('myShapeDrop').style.borderColor='#5a4630';importShapes([...e.dataTransfer.files],true);});
 loadMyShapes();
+/* ===================== Chaînes dessinées & pics (géométrie faite par le moteur, comme à l'export) ===================== */
+window.DRW={mode:null,pts:[],busy:false,pending:false};
+const segVal=id=>{const b=document.querySelector('#'+id+' button.go');return b?b.dataset.v:null;};
+document.querySelectorAll('.drwSeg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{g.querySelectorAll('button').forEach(x=>x.classList.toggle('go',x===b));drwUI();})));
+const DRW_LBL=[['chThick','chThickV',' mm'],['chSag','chSagV',' %'],['pkLen','pkLenV',' mm'],['pkW','pkWV',' mm'],['pkCurve','pkCurveV',' %']];
+function drwUI(){DRW_LBL.forEach(([i,o,u])=>{if($(i)&&$(o))$(o).textContent=$(i).value+u;});if($('pkCurveRow'))$('pkCurveRow').style.display=segVal('pkType')==='pic'?'none':'';
+  const t=(k,fr)=>{let x=fr;try{x=tr(fr);}catch(_){}return x;};
+  if($('chDraw')){$('chDraw').textContent=t(0,DRW.mode==='chain'?'✓ Trace ta chaîne… (clique ici pour annuler)':'✏️ Dessiner la chaîne');$('chDraw').classList.toggle('alt',DRW.mode==='chain');}
+  if($('pkPlace')){$('pkPlace').textContent=t(0,DRW.mode==='pic'?'✓ Clique sur l’arme… (ici pour arrêter)':'📍 Poser des pics');$('pkPlace').classList.toggle('alt',DRW.mode==='pic');}}
+DRW_LBL.forEach(([i])=>{if($(i))$(i).addEventListener('input',drwUI);});drwUI();
+function drwSet(m){DRW.mode=m;DRW.pts=[];canvas.style.cursor=m?'crosshair':'';drwOv(false);drwUI();
+  if(m==='chain')stMsg('Trace ta chaîne : maintiens le clic gauche et dessine (sur l’arme ou à côté).','ok');if(m==='pic')stMsg('Clique sur l’arme pour planter un pic. Échap pour arrêter.','ok');}
+if($('chDraw'))$('chDraw').onclick=()=>{if(!scene){stMsg("Ouvre d'abord une replace.",'err');return;}drwSet(DRW.mode==='chain'?null:'chain');};
+if($('pkPlace'))$('pkPlace').onclick=()=>{if(!scene){stMsg("Ouvre d'abord une replace.",'err');return;}drwSet(DRW.mode==='pic'?null:'pic');};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DRW.mode)drwSet(null);});
+// rayon de la souris dans le repère du modèle
+function drwRay(cx,cy){const {proj,view,model}=scene.mats;const rc=canvas.getBoundingClientRect();const x=(cx-rc.left)/rc.width*2-1,y=1-(cy-rc.top)/rc.height*2;
+  const iPV=inv4(mul4(proj,view));let n=mulV(iPV,[x,y,-1,1]),f=mulV(iPV,[x,y,1,1]);n=n.map(v=>v/n[3]);f=f.map(v=>v/f[3]);const iM=inv4(model);
+  const o=mulV(iM,[n[0],n[1],n[2],1]),e=mulV(iM,[f[0],f[1],f[2],1]);return{o:[o[0],o[1],o[2]],d:norm3([e[0]-o[0],e[1]-o[1],e[2]-o[2]])};}
+function drwCenter(){let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];scene.meshes.forEach((m,mi)=>{if(tagOf(mi))return;const P=m.src.pos;for(let k=0;k<P.length;k+=3)for(let j=0;j<3;j++){mn[j]=Math.min(mn[j],P[k+j]);mx[j]=Math.max(mx[j],P[k+j]);}});return mn.map((v,j)=>(v+mx[j])/2);}
+function drwPoint(cx,cy){const h=pick(cx,cy,true),th=(+$('chThick').value)/1000;
+  if(h){const p=h.p.map((v,j)=>v+h.n[j]*th*0.55);DRW.anchor=p;return p;}
+  const r=drwRay(cx,cy),a=DRW.anchor||drwCenter(),den=dot3(r.d,r.d)||1;const t=dot3(sub3(a,r.o),r.d)/den;return r.o.map((v,j)=>v+r.d[j]*t);}
+const toGta=p=>[p[0],-p[2],p[1]];
+function drwOv(on){let c=$('drawOv');if(!on){if(c)c.remove();return null;}if(!c){c=document.createElement('canvas');c.id='drawOv';document.body.appendChild(c);}
+  const rc=canvas.getBoundingClientRect();if(c.width!==Math.round(rc.width)||c.height!==Math.round(rc.height)){c.width=Math.round(rc.width);c.height=Math.round(rc.height);}
+  Object.assign(c.style,{left:rc.left+'px',top:rc.top+'px',width:rc.width+'px',height:rc.height+'px'});return c;}
+function drwStroke(){const c=drwOv(true),g=c.getContext('2d'),rc=canvas.getBoundingClientRect();g.clearRect(0,0,c.width,c.height);const s=DRW.screen;if(!s||s.length<2)return;
+  g.lineCap=g.lineJoin='round';g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=7;g.beginPath();s.forEach((q,i)=>i?g.lineTo(q[0]-rc.left,q[1]-rc.top):g.moveTo(q[0]-rc.left,q[1]-rc.top));g.stroke();
+  g.strokeStyle=$('chCol').value;g.lineWidth=3.5;g.setLineDash([7,5]);g.stroke();g.setLineDash([]);}
+async function drwRebuild(){if(st.busy){DRW.pending=true;setTimeout(drwRebuild,400);return;}DRW.pending=false;await build(false);}
+canvas.addEventListener('pointerdown',e=>{if(!DRW.mode||e.button!==0||!scene)return;
+  if(DRW.mode==='chain'){DRW.anchor=null;DRW.pts=[drwPoint(e.clientX,e.clientY)];DRW.screen=[[e.clientX,e.clientY]];DRW.down=true;drwStroke();}
+  else DRW.down={x:e.clientX,y:e.clientY};});
+canvas.addEventListener('pointermove',e=>{if(DRW.mode!=='chain'||DRW.down!==true)return;const l=DRW.screen[DRW.screen.length-1];if(Math.hypot(e.clientX-l[0],e.clientY-l[1])<5)return;
+  DRW.pts.push(drwPoint(e.clientX,e.clientY));DRW.screen.push([e.clientX,e.clientY]);drwStroke();});
+canvas.addEventListener('pointerup',async e=>{if(!DRW.mode||e.button!==0||!scene)return;
+  if(DRW.mode==='chain'&&DRW.down===true){DRW.down=false;const pts=DRW.pts;drwSet(null);
+    if(pts.length<3){stMsg('Trait trop court : maintiens le clic et dessine la chaîne.','err');return;}
+    const step=Math.max(1,Math.floor(pts.length/120));const path=pts.filter((_,i)=>i%step===0||i===pts.length-1).map(p=>toGta(p).map(v=>+v.toFixed(5)));
+    const sty=segVal('chType')||'maillons';const LB={maillons:'Chaîne',billes:'Chaîne à billes',corde:'Corde',cordon:'Cordon',ruban:'Ruban',slime:'Slime'};
+    st.objects.push({shape:'@chaine',name:LB[sty]||'Chaîne',style:sty,path,thick:+$('chThick').value,sag:+$('chSag').value,detail:$('chDet').value,closed:$('chClosed').checked,color:$('chCol').value,finish:'brillant',size:1,rot:[0,0,0],move:[0,0,0]});
+    renderObjects();await drwRebuild();st.sel={kind:'el',tag:'objet_'+(st.objects.length-1)};setHL();renderSel();stMsg('Chaîne ajoutée ✓ Règle-la à gauche, ou redessine-en une autre.','ok');return;}
+  if(DRW.mode==='pic'&&DRW.down&&DRW.down!==true){const d=DRW.down;DRW.down=false;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>5)return;
+    const h=pick(e.clientX,e.clientY,true);if(!h){stMsg('Clique sur l’arme pour y planter le pic.','err');return;}
+    const sty=segVal('pkType')||'pic';const LB={pic:'Pic',corne:'Corne',epine:'Épine'};
+    st.objects.push({shape:'@pic',name:LB[sty],style:sty,at:toGta(h.p).map(v=>+v.toFixed(5)),dir:toGta(h.n).map(v=>+v.toFixed(4)),len:+$('pkLen').value,width:+$('pkW').value,curve:+$('pkCurve').value,color:$('pkCol').value,finish:'brillant',size:1,rot:[0,0,0],move:[0,0,0]});
+    renderObjects();drwRebuild();}});
+// réglages d'une chaîne / d'un pic déjà posé
+function drwRows(ob,row,box){const rng=(lb,k,mn,mx,stp,u)=>{const r=row(`${lb} <input type="range" min="${mn}" max="${mx}" step="${stp}" value="${ob[k]}"><small style="width:46px;text-align:right">${ob[k]}${u}</small>`);
+    const i=r.querySelector('input'),sm=r.querySelector('small');i.oninput=e=>{sm.textContent=e.target.value+u;};i.onchange=e=>{ob[k]=+e.target.value;autoPreview();};box.appendChild(r);};
+  const sel=(lb,k,opts)=>{const r=row(`${lb} <select>${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`);const se=r.querySelector('select');se.value=ob[k];se.onchange=e=>{ob[k]=e.target.value;autoPreview();};box.appendChild(r);};
+  if(ob.shape==='@chaine'){sel('Type','style',[['maillons','Maillons'],['billes','Billes'],['corde','Corde'],['cordon','Cordon'],['ruban','Ruban'],['slime','Slime']]);
+    rng('Épaisseur','thick',1,20,0.5,' mm');rng('Affaissement','sag',0,100,1,' %');sel('Détail','detail',[['bas','Léger'],['moyen','Moyen'],['haut','Fin']]);
+    const c=row(`Fermée (boucle) <input type="checkbox" ${ob.closed?'checked':''}>`);c.querySelector('input').onchange=e=>{ob.closed=e.target.checked;autoPreview();};box.appendChild(c);}
+  else{sel('Type','style',[['pic','Pic'],['corne','Corne'],['epine','Épine']]);rng('Longueur','len',3,80,1,' mm');rng('Largeur','width',1,20,0.5,' mm');if(ob.style!=='pic')rng('Courbure','curve',0,100,1,' %');}
+  {const r=row(`Taille <input type="range" min="30" max="300" step="5" value="${Math.round((ob.size||1)*100)}"><small style="width:46px;text-align:right">${Math.round((ob.size||1)*100)} %</small>`);const i=r.querySelector('input'),sm=r.querySelector('small');
+    i.oninput=e=>{sm.textContent=e.target.value+' %';};i.onchange=e=>{ob.size=e.target.value/100;autoPreview();};box.appendChild(r);}}
 function renderObjects(){const box=$('obList');box.innerHTML='';st.objects.forEach((o,i)=>{const l=document.createElement('label');
   l.innerHTML=`<span style="width:14px;height:14px;border-radius:3px;background:${o.color};display:inline-block"></span> ${o.name} <a href="#" style="margin-left:auto">sélectionner</a>`;
   l.querySelector('a').onclick=e=>{e.preventDefault();st.sel={kind:'el',tag:'objet_'+i};setHL();renderSel();};box.appendChild(l);});}
@@ -3661,7 +3739,7 @@ function focusEl(tag){if(!scene||!scene.mats)return false;const b=elBox(tag);if(
   cam.pan=[w[0]-pc[0],w[1]-pc[1],w[2]-pc[2]];const r=Math.hypot(b.mx[0]-b.mn[0],b.mx[1]-b.mn[1],b.mx[2]-b.mn[2]);cam.dist=Math.max(r*4,scene.radius*0.9);cam.yaw=Math.PI/2;cam.pitch=0.25;$('spin').checked=false;return true;}
 document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test((e.target.tagName||''))||e.ctrlKey||e.metaKey||e.altKey)return;if(!st.sel||st.sel.kind!=='el')return;
   const m={g:'move',r:'rot',s:'scale'}[e.key.toLowerCase()];if(m){st.mouseMode=m;renderSel();e.preventDefault();}});
-canvas.addEventListener('pointerdown',e=>{st.down={x:e.clientX,y:e.clientY};if(e.button!==0||!scene||(CHAR.grab&&CHAR.pose!=='none'))return;
+canvas.addEventListener('pointerdown',e=>{st.down={x:e.clientX,y:e.clientY};if(e.button!==0||!scene||(CHAR.grab&&CHAR.pose!=='none')||(window.DRW&&DRW.mode))return;
   const hit=pick(e.clientX,e.clientY);const tag=hit&&tagOf(hit.mi);
   if(tag){const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];scene.meshes.forEach((m,mi)=>{if(tagOf(mi)!==tag)return;const P=m.src.pos;for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],P[i+k]);mx[k]=Math.max(mx[k],P[i+k]);}});
     const was=st.sel&&st.sel.kind==='el'&&st.sel.tag===tag;
@@ -3684,6 +3762,7 @@ canvas.addEventListener('pointermove',e=>{
   const l=mulV(inv4(model),[w[0],w[1],w[2],0]);d.acc=[d.acc[0]+l[0],d.acc[1]+l[1],d.acc[2]+l[2]];
   scene.meshes.forEach((m,mi)=>{if(tagOf(mi)===d.tag)m.off=d.acc.slice();});});
 canvas.addEventListener('pointerup',e=>{
+  if(window.DRW&&DRW.mode)return;
   if(st.dragDecal){const d=st.dragDecal;st.dragDecal=null;dcPos=null;if(d.both)restamp(d);return;}
   const d=st.dragEl;st.dragEl=null;
   if(d&&d.moved&&(d.mode==='rot'||d.mode==='scale')){const ob=d.tag.startsWith('objet_')?st.objects[+d.tag.split('_')[1]]:null;const wrap=v=>((v+540)%360)-180;
@@ -5387,6 +5466,10 @@ const I18N_FRAG=[
 ['). Si elle a l\'air mélangée, c\'est qu\'elle est faite pour un autre personnage que ton ped.','). If it looks scrambled, it is made for a different character than your ped.','). Si se ve mezclada, es que está hecha para otro personaje distinto a tu ped.','). Se parecer embaralhada, é porque foi feita para outro personagem, não o seu ped.'],
 ['image(s) très grande(s) (','very large image(s) (','imagen(es) muy grande(s) (','imagem(ns) muito grande(s) ('],['s, ne touche pas à la vue)','s, do not touch the view)','s, no toques la vista)','s, não mexa na visualização)'],[' pixels · texture «',' pixels · texture «',' píxeles · textura «',' pixels · textura «']];
 const I18N_X=[
+['Chaînes & pics','Chains & spikes','Cadenas y pinchos','Correntes e espinhos'],['Type de chaîne','Chain type','Tipo de cadena','Tipo de corrente'],['Affaissement','Sag','Caída','Caimento'],['Fermée (boucle)','Closed (loop)','Cerrada (bucle)','Fechada (laço)'],['✏️ Dessiner la chaîne','✏️ Draw the chain','✏️ Dibujar la cadena','✏️ Desenhar a corrente'],['✓ Trace ta chaîne… (clique ici pour annuler)','✓ Draw your chain… (click here to cancel)','✓ Dibuja tu cadena… (clic aquí para cancelar)','✓ Desenhe sua corrente… (clique aqui para cancelar)'],
+['Type de pic','Spike type','Tipo de pincho','Tipo de espinho'],['Longueur','Length','Longitud','Comprimento'],['Largeur','Width','Anchura','Largura'],['Courbure','Curve','Curvatura','Curvatura'],['📍 Poser des pics','📍 Place spikes','📍 Poner pinchos','📍 Colocar espinhos'],['✓ Clique sur l’arme… (ici pour arrêter)','✓ Click the weapon… (here to stop)','✓ Haz clic en el arma… (aquí para parar)','✓ Clique na arma… (aqui para parar)'],
+['Choisis le type, clique « Dessiner » puis trace la chaîne à la souris, sur l’arme ou à côté. Clic droit : tourner la vue.','Pick the type, click “Draw” then draw the chain with the mouse, on the weapon or next to it. Right click: turn the view.','Elige el tipo, pulsa «Dibujar» y traza la cadena con el ratón, sobre el arma o al lado. Clic derecho: girar la vista.','Escolha o tipo, clique em «Desenhar» e trace a corrente com o mouse, na arma ou ao lado. Clique direito: girar a vista.'],
+['Clique sur l’arme pour planter un pic, autant que tu veux. Échap ou reclique le bouton pour arrêter. Clique ensuite sur un pic ou une chaîne pour le régler, le déplacer ou le supprimer.','Click the weapon to plant a spike, as many as you want. Esc or click the button again to stop. Then click a spike or chain to adjust, move or delete it.','Haz clic en el arma para clavar un pincho, todos los que quieras. Esc o vuelve a pulsar el botón para parar. Luego haz clic en un pincho o cadena para ajustarlo, moverlo o borrarlo.','Clique na arma para fixar um espinho, quantos quiser. Esc ou clique de novo no botão para parar. Depois clique num espinho ou corrente para ajustar, mover ou apagar.'],
 ['Mannequin','Mannequin','Maniquí','Manequim'],['Remettre le perso','Bring back the character','Volver al personaje','Voltar ao personagem'],['Perso remis.','Character back.','Personaje de vuelta.','Personagem de volta.'],['Mannequin remis : choisis sa tenue plus haut.','Mannequin back: pick its outfit above.','Maniquí de vuelta: elige su ropa más arriba.','Manequim de volta: escolha a roupa mais acima.'],
 ['✋ Bouger l’arme à la souris','✋ Move the weapon with the mouse','✋ Mover el arma con el ratón','✋ Mover a arma com o mouse'],['✓ Souris sur l’arme — clique pour arrêter','✓ Mouse on the weapon — click to stop','✓ Ratón en el arma — clic para parar','✓ Mouse na arma — clique para parar'],['Clic gauche : déplacer · Clic droit : tourner · Molette : avancer / reculer','Left click: move · Right click: rotate · Wheel: forward / back','Clic izquierdo: mover · Clic derecho: girar · Rueda: adelante / atrás','Clique esquerdo: mover · Clique direito: girar · Roda: frente / trás'],
 ['Perso','Avatar','Avatar','Avatar'],['Personnage','Character','Personaje','Personagem'],['Posture','Stance','Postura','Postura'],['Arme baissée','Lowered','Bajada','Abaixada'],['Visée','Aim','Apuntar','Mira'],['Une main','One hand','Una mano','Uma mão'],['Hanche','Hip','Cadera','Quadril'],['Prêt','Ready','Listo','Pronto'],['Repos','Rest','Reposo','Descanso'],

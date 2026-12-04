@@ -1,5 +1,17 @@
-L1 WEAPON STUDIO — VERSION 132 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 133 · EDITION PRO
 ============================================
+
+NOUVEAU EN VERSION 133 (chaînes dessinées & pics)
+- Onglet Images > « Chaînes & pics » : dessine une chaîne à la souris, sur
+  l'arme ou à côté (clique « Dessiner la chaîne », puis trace en maintenant
+  le clic). Échap pour arrêter.
+- 6 types : Maillons, Billes, Corde, Cordon, Ruban, Slime (avec gouttes).
+- Réglages : épaisseur, affaissement (la chaîne pend), détail, boucle fermée,
+  couleur. Modifiables ensuite en cliquant la chaîne.
+- Pics : Pic, Corne courbée, Épine. Clique « Poser des pics » puis clique sur
+  l'arme pour les planter (plusieurs d'affilée). Longueur, largeur, courbure.
+- Chaînes et pics se déplacent, tournent et se redimensionnent comme les
+  autres objets, et sont cuits à l'identique dans l'export.
 
 NOUVEAU EN VERSION 132
 - L'onglet « Perso » de la version 131 est retiré : retour aux 5 onglets

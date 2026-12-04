@@ -1,0 +1,522 @@
+//! Chaînes dessinées à la souris et pics posés sur l'arme.
+//! Tout est en coordonnées du modèle GTA (Z = haut, mètres). Le même code sert
+//! à l'aperçu (reconstruit par le serveur) et à l'export : rendu identique.
+use super::toy::{add, cross, dot, norm, scale, sub, V3};
+use serde_json::Value;
+use std::f64::consts::PI;
+
+pub struct Mesh {
+    pub v: Vec<V3>,
+    pub n: Vec<V3>,
+    pub f: Vec<[usize; 3]>,
+    /// point autour duquel on tourne / agrandit l'objet
+    pub pivot: V3,
+}
+
+fn nz(a: V3) -> V3 {
+    let l = norm(a);
+    if l < 1e-12 {
+        [0.0, 0.0, 1.0]
+    } else {
+        scale(a, 1.0 / l)
+    }
+}
+fn num(o: &Value, k: &str, d: f64) -> f64 {
+    o.get(k).and_then(|x| x.as_f64()).unwrap_or(d)
+}
+fn txt<'a>(o: &'a Value, k: &str, d: &'a str) -> &'a str {
+    o.get(k).and_then(|x| x.as_str()).unwrap_or(d)
+}
+fn v3(x: &Value) -> Option<V3> {
+    let a = x.as_array()?;
+    Some([a.first()?.as_f64()?, a.get(1)?.as_f64()?, a.get(2)?.as_f64()?])
+}
+fn lerp(a: V3, b: V3, t: f64) -> V3 {
+    add(a, scale(sub(b, a), t))
+}
+
+impl Mesh {
+    fn new() -> Self {
+        Mesh { v: vec![], n: vec![], f: vec![], pivot: [0.0; 3] }
+    }
+    fn vert(&mut self, p: V3, n: V3) -> usize {
+        self.v.push(p);
+        self.n.push(n);
+        self.v.len() - 1
+    }
+    /// triangle orienté vers l'extérieur (d'après les normales des sommets)
+    fn tri(&mut self, a: usize, b: usize, c: usize) {
+        let fnn = cross(sub(self.v[b], self.v[a]), sub(self.v[c], self.v[a]));
+        let vn = add(add(self.n[a], self.n[b]), self.n[c]);
+        if dot(fnn, vn) < 0.0 {
+            self.f.push([a, c, b]);
+        } else {
+            self.f.push([a, b, c]);
+        }
+    }
+    /// grille de sommets (rows x cols), refermée sur les colonnes, et sur les lignes si `wrap_rows`
+    fn grid(&mut self, base: usize, rows: usize, cols: usize, wrap_rows: bool) {
+        let rr = if wrap_rows { rows } else { rows.saturating_sub(1) };
+        for i in 0..rr {
+            let i2 = (i + 1) % rows;
+            for j in 0..cols {
+                let j2 = (j + 1) % cols;
+                let (a, b, c, d) = (base + i * cols + j, base + i2 * cols + j, base + i2 * cols + j2, base + i * cols + j2);
+                self.tri(a, b, c);
+                self.tri(a, c, d);
+            }
+        }
+    }
+    fn cap(&mut self, base: usize, cols: usize, center: V3, n: V3) {
+        let c = self.vert(center, n);
+        for j in 0..cols {
+            let (a, b) = (base + j, base + (j + 1) % cols);
+            // la normale du centre donne le sens
+            let fnn = cross(sub(self.v[a], center), sub(self.v[b], center));
+            if dot(fnn, n) < 0.0 {
+                self.f.push([c, b, a]);
+            } else {
+                self.f.push([c, a, b]);
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------ courbes
+fn cr(p0: V3, p1: V3, p2: V3, p3: V3, t: f64) -> V3 {
+    let (t2, t3) = (t * t, t * t * t);
+    let mut o = [0.0; 3];
+    for k in 0..3 {
+        o[k] = 0.5 * (2.0 * p1[k] + (-p0[k] + p2[k]) * t + (2.0 * p0[k] - 5.0 * p1[k] + 4.0 * p2[k] - p3[k]) * t2 + (-p0[k] + 3.0 * p1[k] - 3.0 * p2[k] + p3[k]) * t3);
+    }
+    o
+}
+/// courbe lissée (Catmull-Rom) puis rééchantillonnée à pas constant
+fn smooth(pts: &[V3], closed: bool, step: f64) -> Vec<V3> {
+    let mut p: Vec<V3> = vec![];
+    for &q in pts {
+        if p.last().map_or(true, |l| norm(sub(q, *l)) > 1e-5) {
+            p.push(q);
+        }
+    }
+    if closed && p.len() > 2 && norm(sub(p[0], p[p.len() - 1])) < 1e-4 {
+        p.pop();
+    }
+    if p.len() < 2 {
+        return p;
+    }
+    let n = p.len() as isize;
+    let get = |i: isize| -> V3 {
+        if closed {
+            p[(((i % n) + n) % n) as usize]
+        } else {
+            p[i.clamp(0, n - 1) as usize]
+        }
+    };
+    let segs = if closed { n } else { n - 1 };
+    let mut dense = vec![];
+    for i in 0..segs {
+        for k in 0..8 {
+            dense.push(cr(get(i - 1), get(i), get(i + 1), get(i + 2), k as f64 / 8.0));
+        }
+    }
+    dense.push(if closed { p[0] } else { p[(n - 1) as usize] });
+    resample(&dense, step, closed)
+}
+fn arclen(d: &[V3]) -> Vec<f64> {
+    let mut acc = vec![0.0];
+    for i in 1..d.len() {
+        acc.push(acc[i - 1] + norm(sub(d[i], d[i - 1])));
+    }
+    acc
+}
+fn at_len(d: &[V3], acc: &[f64], s: f64) -> V3 {
+    let mut j = match acc.binary_search_by(|x| x.partial_cmp(&s).unwrap_or(std::cmp::Ordering::Less)) {
+        Ok(i) => i,
+        Err(i) => i.saturating_sub(1),
+    };
+    j = j.min(d.len().saturating_sub(2));
+    let seg = acc[j + 1] - acc[j];
+    let t = if seg > 0.0 { ((s - acc[j]) / seg).clamp(0.0, 1.0) } else { 0.0 };
+    lerp(d[j], d[j + 1], t)
+}
+/// `dense` : si `closed`, le dernier point est égal au premier
+fn resample(dense: &[V3], step: f64, closed: bool) -> Vec<V3> {
+    if dense.len() < 2 {
+        return dense.to_vec();
+    }
+    let acc = arclen(dense);
+    let total = *acc.last().unwrap_or(&0.0);
+    let m = ((total / step.max(1e-5)).ceil() as usize).clamp(1, 20000);
+    let mut out: Vec<V3> = (0..=m).map(|k| at_len(dense, &acc, total * k as f64 / m as f64)).collect();
+    if closed {
+        out.pop();
+    }
+    out
+}
+fn close_loop(p: &[V3]) -> Vec<V3> {
+    let mut q = p.to_vec();
+    if let Some(&f) = p.first() {
+        q.push(f);
+    }
+    q
+}
+/// repères qui suivent la courbe sans vriller (transport parallèle) : (T, N, B)
+fn frames(p: &[V3], closed: bool) -> Vec<(V3, V3, V3)> {
+    let n = p.len();
+    if n == 0 {
+        return vec![];
+    }
+    let tan = |i: usize| -> V3 {
+        if n == 1 {
+            return [1.0, 0.0, 0.0];
+        }
+        let a = if i == 0 { if closed { p[n - 1] } else { p[0] } } else { p[i - 1] };
+        let b = if i + 1 == n { if closed { p[0] } else { p[n - 1] } } else { p[i + 1] };
+        nz(sub(b, a))
+    };
+    let t0 = tan(0);
+    let up = if dot(t0, [0.0, 0.0, 1.0]).abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
+    let mut nn = nz(sub(up, scale(t0, dot(up, t0))));
+    let mut out = vec![];
+    for i in 0..n {
+        let t = tan(i);
+        nn = nz(sub(nn, scale(t, dot(nn, t))));
+        out.push((t, nn, cross(t, nn)));
+    }
+    out
+}
+/// tube à section ronde, rayon variable
+fn sweep(m: &mut Mesh, p: &[V3], fr: &[(V3, V3, V3)], r: &[f64], sides: usize, closed: bool, caps: bool) {
+    if p.len() < 2 {
+        return;
+    }
+    let base = m.v.len();
+    for i in 0..p.len() {
+        let (_, nn, bb) = fr[i];
+        for j in 0..sides {
+            let a = 2.0 * PI * j as f64 / sides as f64;
+            let d = add(scale(nn, a.cos()), scale(bb, a.sin()));
+            m.vert(add(p[i], scale(d, r[i])), d);
+        }
+    }
+    m.grid(base, p.len(), sides, closed);
+    if caps && !closed {
+        let last = p.len() - 1;
+        let (t0, _, _) = fr[0];
+        let (t1, _, _) = fr[last];
+        // bouts : on refait un anneau avec la normale du bout pour des arêtes nettes
+        let b0 = m.v.len();
+        for j in 0..sides {
+            let q = m.v[base + j];
+            m.vert(q, scale(t0, -1.0));
+        }
+        m.cap(b0, sides, p[0], scale(t0, -1.0));
+        let b1 = m.v.len();
+        for j in 0..sides {
+            let q = m.v[base + last * sides + j];
+            m.vert(q, t1);
+        }
+        m.cap(b1, sides, p[last], t1);
+    }
+}
+/// ruban plat (section rectangulaire)
+fn sweep_rect(m: &mut Mesh, p: &[V3], fr: &[(V3, V3, V3)], w: f64, h: f64, closed: bool) {
+    if p.len() < 2 {
+        return;
+    }
+    // 4 faces (dessus, dessous, deux tranches), chacune sa normale pour des arêtes nettes
+    // coin = p + N*(h/2)*cn + B*(w/2)*cb
+    let faces: [((f64, f64), (f64, f64), usize); 4] = [((1.0, -1.0), (1.0, 1.0), 0), ((-1.0, -1.0), (-1.0, 1.0), 1), ((-1.0, 1.0), (1.0, 1.0), 2), ((-1.0, -1.0), (1.0, -1.0), 3)];
+    for &((n0, b0), (n1, b1), k) in faces.iter() {
+        let base = m.v.len();
+        for i in 0..p.len() {
+            let (_, nn, bb) = fr[i];
+            let normal = match k {
+                0 => nn,
+                1 => scale(nn, -1.0),
+                2 => bb,
+                _ => scale(bb, -1.0),
+            };
+            let corner = |cn: f64, cb: f64| add(add(p[i], scale(nn, h / 2.0 * cn)), scale(bb, w / 2.0 * cb));
+            m.vert(corner(n0, b0), normal);
+            m.vert(corner(n1, b1), normal);
+        }
+        let rows = p.len();
+        let rr = if closed { rows } else { rows - 1 };
+        for i in 0..rr {
+            let i2 = (i + 1) % rows;
+            let (a, b, c, d) = (base + i * 2, base + i2 * 2, base + i2 * 2 + 1, base + i * 2 + 1);
+            m.tri(a, b, c);
+            m.tri(a, c, d);
+        }
+    }
+    if !closed {
+        for (idx, sgn) in [(0usize, -1.0), (p.len() - 1, 1.0)] {
+            let (t, nn, bb) = fr[idx];
+            let nrm = scale(t, sgn);
+            let c = p[idx];
+            let q = [
+                add(add(c, scale(nn, h / 2.0)), scale(bb, w / 2.0)),
+                add(add(c, scale(nn, h / 2.0)), scale(bb, -w / 2.0)),
+                add(add(c, scale(nn, -h / 2.0)), scale(bb, -w / 2.0)),
+                add(add(c, scale(nn, -h / 2.0)), scale(bb, w / 2.0)),
+            ];
+            let b = m.v.len();
+            for x in q {
+                m.vert(x, nrm);
+            }
+            m.tri(b, b + 1, b + 2);
+            m.tri(b, b + 2, b + 3);
+        }
+    }
+}
+fn sphere(m: &mut Mesh, c: V3, r: f64, nu: usize, nv: usize) {
+    let base = m.v.len();
+    for i in 0..=nv {
+        let t = PI * i as f64 / nv as f64;
+        for j in 0..nu {
+            let a = 2.0 * PI * j as f64 / nu as f64;
+            let d = [t.sin() * a.cos(), t.sin() * a.sin(), t.cos()];
+            m.vert(add(c, scale(d, r)), d);
+        }
+    }
+    m.grid(base, nv + 1, nu, false);
+}
+
+// ------------------------------------------------------------ chaînes
+/// maillon : anneau allongé dans le plan (T, w)
+fn link(m: &mut Mesh, c: V3, t: V3, w: V3, a: f64, b: f64, r: f64, nu: usize, nv: usize) {
+    let pl = nz(cross(t, w));
+    let q = |th: f64| -> V3 {
+        // ovale « stade » : un peu plus carré qu'une ellipse
+        let (ct, st) = (th.cos(), th.sin());
+        let sx = ct.abs().powf(0.75).copysign(ct);
+        let sy = st.abs().powf(0.75).copysign(st);
+        add(add(c, scale(t, a * sx)), scale(w, b * sy))
+    };
+    let base = m.v.len();
+    for i in 0..nu {
+        let th = 2.0 * PI * i as f64 / nu as f64;
+        let p = q(th);
+        let tt = nz(sub(q(th + 1e-3), q(th - 1e-3)));
+        let mut on = nz(cross(tt, pl));
+        if dot(on, sub(p, c)) < 0.0 {
+            on = scale(on, -1.0);
+        }
+        for j in 0..nv {
+            let ph = 2.0 * PI * j as f64 / nv as f64;
+            let d = add(scale(on, ph.cos()), scale(pl, ph.sin()));
+            m.vert(add(p, scale(d, r)), d);
+        }
+    }
+    m.grid(base, nu, nv, true);
+}
+
+fn chain(ob: &Value) -> Option<Mesh> {
+    let pts: Vec<V3> = ob.get("path")?.as_array()?.iter().filter_map(v3).collect();
+    if pts.len() < 2 {
+        return None;
+    }
+    let closed = ob.get("closed").and_then(|x| x.as_bool()).unwrap_or(false) && pts.len() > 2;
+    let th = (num(ob, "thick", 6.0) / 1000.0).clamp(0.0005, 0.05);
+    let sag = (num(ob, "sag", 0.0) / 100.0).clamp(0.0, 1.0);
+    let det = txt(ob, "detail", "moyen");
+    let dk = match det {
+        "bas" => 0.6,
+        "haut" => 1.5,
+        _ => 1.0,
+    };
+    let style = txt(ob, "style", "maillons");
+    // 1) courbe lisse, fine
+    let mut c = smooth(&pts, closed, th * 0.25);
+    if c.len() < 2 {
+        return None;
+    }
+    // 2) affaissement (la chaîne pend sous son propre poids)
+    if sag > 0.0 && !closed {
+        let acc = arclen(&c);
+        let total = *acc.last().unwrap_or(&0.0);
+        for (i, p) in c.iter_mut().enumerate() {
+            let s = if total > 0.0 { acc[i] / total } else { 0.0 };
+            p[2] -= sag * total * 0.5 * 4.0 * s * (1.0 - s);
+        }
+    }
+    let mut m = Mesh::new();
+    let dense = if closed { close_loop(&c) } else { c.clone() };
+    let acc = arclen(&dense);
+    let total = *acc.last().unwrap_or(&0.0);
+    if total < th {
+        return None;
+    }
+    let cen = c.iter().fold([0.0; 3], |s, p| add(s, *p));
+    m.pivot = scale(cen, 1.0 / c.len() as f64);
+    let fr_all = frames(&dense, false);
+    let near_frame = |s: f64| -> (V3, V3, V3) {
+        let i = match acc.binary_search_by(|x| x.partial_cmp(&s).unwrap_or(std::cmp::Ordering::Less)) {
+            Ok(i) => i,
+            Err(i) => i.min(acc.len() - 1),
+        };
+        fr_all[i.min(fr_all.len() - 1)]
+    };
+    match style {
+        "billes" => {
+            let rb = th / 2.0;
+            let pitch = th * 1.3;
+            let n = ((total / pitch).floor() as usize).max(1);
+            let (nu, nv) = (((12.0 * dk) as usize).max(6), ((8.0 * dk) as usize).max(4));
+            let mut balls = vec![];
+            for i in 0..=n {
+                if closed && i == n {
+                    break;
+                }
+                balls.push(at_len(&dense, &acc, (i as f64 * total / n as f64).min(total)));
+            }
+            for &b in &balls {
+                sphere(&mut m, b, rb, nu, nv);
+            }
+            let k = if closed { balls.len() } else { balls.len() - 1 };
+            for i in 0..k {
+                let (a, b) = (balls[i], balls[(i + 1) % balls.len()]);
+                let seg = vec![a, b];
+                let fr = frames(&seg, false);
+                sweep(&mut m, &seg, &fr, &[th * 0.12, th * 0.12], 6, false, false);
+            }
+        }
+        "corde" => {
+            let p = resample(&dense, th * 0.3, false);
+            let fr = frames(&p, false);
+            let acc2 = arclen(&p);
+            let (rs, ro) = (th * 0.29, th * 0.22);
+            let sides = ((7.0 * dk) as usize).max(5);
+            for k in 0..3 {
+                let off = k as f64 * 2.0 * PI / 3.0;
+                let q: Vec<V3> = p
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &x)| {
+                        let ph = 2.0 * PI * acc2[i] / (th * 3.2) + off;
+                        let (_, nn, bb) = fr[i];
+                        add(x, scale(add(scale(nn, ph.cos()), scale(bb, ph.sin())), ro))
+                    })
+                    .collect();
+                let fq = frames(&q, false);
+                sweep(&mut m, &q, &fq, &vec![rs; q.len()], sides, false, true);
+            }
+        }
+        "cordon" => {
+            let p = resample(&dense, th * 0.5, closed);
+            let fr = frames(&p, closed);
+            let sides = ((10.0 * dk) as usize).max(6);
+            sweep(&mut m, &p, &fr, &vec![th / 2.0; p.len()], sides, closed, true);
+        }
+        "ruban" => {
+            let p = resample(&dense, th * 0.5, closed);
+            let fr = frames(&p, closed);
+            sweep_rect(&mut m, &p, &fr, th * 1.6, (th * 0.18).max(0.0004), closed);
+        }
+        "slime" => {
+            let p = resample(&dense, th * 0.35, closed);
+            let fr = frames(&p, closed);
+            let acc2 = arclen(&p);
+            let r: Vec<f64> = acc2
+                .iter()
+                .map(|&s| {
+                    let u = s / th;
+                    let w = ((u * 0.71).sin() + (u * 1.37 + 1.3).sin() + (u * 0.33 + 2.0).sin()) / 3.0;
+                    th / 2.0 * (0.8 + 0.35 * w)
+                })
+                .collect();
+            let sides = ((10.0 * dk) as usize).max(6);
+            sweep(&mut m, &p, &fr, &r, sides, closed, true);
+            // gouttes qui pendent
+            let every = th * 5.0;
+            let nd = (acc2.last().copied().unwrap_or(0.0) / every) as usize;
+            for d in 0..nd {
+                let s = (d as f64 + 0.6) * every;
+                let x = at_len(&p, &acc2, s);
+                let len = th * (0.9 + 0.8 * ((d as f64 * 2.17).sin() * 0.5 + 0.5));
+                let tip = add(x, [0.0, 0.0, -len]);
+                let neck: Vec<V3> = (0..6).map(|k| lerp(x, tip, k as f64 / 5.0)).collect();
+                let rr: Vec<f64> = (0..6).map(|k| th * (0.28 - 0.12 * (k as f64 / 5.0))).collect();
+                let fn_ = frames(&neck, false);
+                sweep(&mut m, &neck, &fn_, &rr, 8, false, false);
+                sphere(&mut m, tip, th * 0.3, 10, 7);
+            }
+        }
+        _ => {
+            // maillons
+            let r = th * 0.16;
+            let a = th * 0.85 - r;
+            let b = th * 0.5 - r;
+            let pitch = 2.0 * (a - r) * 0.97;
+            let n = ((total / pitch).floor() as usize).max(1);
+            let step = total / n as f64;
+            let (nu, nv) = (((16.0 * dk) as usize).max(8), ((6.0 * dk) as usize).max(4));
+            for i in 0..n {
+                let (s0, s1) = (i as f64 * step, ((i + 1) as f64 * step).min(total));
+                let (p0, p1) = (at_len(&dense, &acc, s0), at_len(&dense, &acc, s1));
+                let c = lerp(p0, p1, 0.5);
+                let t = nz(sub(p1, p0));
+                let (_, nn, bb) = near_frame((s0 + s1) / 2.0);
+                let side = if i % 2 == 0 { nn } else { bb };
+                let w = nz(sub(side, scale(t, dot(side, t))));
+                link(&mut m, c, t, w, a, b, r, nu, nv);
+            }
+        }
+    }
+    Some(m)
+}
+
+// ------------------------------------------------------------ pics
+fn spike(ob: &Value) -> Option<Mesh> {
+    let at = v3(ob.get("at")?)?;
+    let dir = nz(v3(ob.get("dir")?)?);
+    let len = (num(ob, "len", 14.0) / 1000.0).clamp(0.001, 0.3);
+    let rb = (num(ob, "width", 4.0) / 2000.0).clamp(0.0003, 0.05);
+    let kind = txt(ob, "style", "pic");
+    let curve = match kind {
+        "pic" => 0.0,
+        _ => (num(ob, "curve", 40.0) / 100.0).clamp(0.0, 1.5),
+    };
+    let rb = if kind == "epine" { rb * 0.6 } else { rb };
+    let b0 = [-1.0, 0.0, 0.0];
+    let b0 = if dot(dir, b0).abs() > 0.9 { [0.0, 0.0, 1.0] } else { b0 };
+    let bend = nz(sub(b0, scale(dir, dot(b0, dir))));
+    let ns = if curve > 0.0 { 16 } else { 6 };
+    let start = sub(at, scale(dir, len * 0.06));
+    let mut p = vec![];
+    let mut r = vec![];
+    let pw = match kind {
+        "corne" => 0.85,
+        "epine" => 1.3,
+        _ => 1.0,
+    };
+    for i in 0..=ns {
+        let s = i as f64 / ns as f64;
+        p.push(add(add(start, scale(dir, len * s * (1.0 - 0.35 * curve * s))), scale(bend, len * curve * s * s)));
+        r.push(rb * (1.0 - s).max(0.0).powf(pw));
+    }
+    let mut m = Mesh::new();
+    m.pivot = at;
+    let fr = frames(&p, false);
+    let sides = 16;
+    sweep(&mut m, &p, &fr, &r, sides, false, false);
+    // fond (dans la surface)
+    let b = m.v.len();
+    for j in 0..sides {
+        let q = m.v[j];
+        m.vert(q, scale(dir, -1.0));
+    }
+    m.cap(b, sides, p[0], scale(dir, -1.0));
+    Some(m)
+}
+
+/// `shape` = "@chaine" ou "@pic"
+pub fn build(ob: &Value) -> Option<Mesh> {
+    match txt(ob, "shape", "") {
+        "@chaine" => chain(ob),
+        "@pic" => spike(ob),
+        _ => None,
+    }
+}

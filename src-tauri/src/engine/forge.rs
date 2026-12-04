@@ -1453,7 +1453,40 @@ fn attach_point(p: &[V3], o: &Value) -> (V3, f64) {
     ([x, 0.0, z], side_y)
 }
 
+/// chaîne dessinée / pic : géométrie déjà en coordonnées du modèle
+fn drawn_part(ob: &Value, k: usize) -> FResult<(Extra, bool)> {
+    let m = super::drawn::build(ob).ok_or_else(|| ForgeError("Tracé trop court : dessine un trait un peu plus long.".into()))?;
+    if m.f.len() > 40000 {
+        return ferr("Chaîne trop longue ou trop détaillée : baisse le « Détail » ou l'épaisseur, ou dessine-la plus courte.");
+    }
+    let piv = m.pivot;
+    let sz = onum(ob, "size", 1.0).clamp(0.1, 10.0);
+    let rm = toy::rot_xyz_deg(ovec3(ob, "rot").unwrap_or([0.0; 3]));
+    let mvv = ovec3(ob, "move").unwrap_or([0.0; 3]);
+    let v: Vec<V3> = m.v.iter().map(|&p| add(add(piv, toy::mv(&rm, scale(sub(p, piv), sz))), mvv)).collect();
+    let n: Vec<V3> = m.n.iter().map(|&q| toy::mv(&rm, q)).collect();
+    let step = 2000;
+    let mut parts = vec![];
+    let mut s0 = 0;
+    while s0 < m.f.len() {
+        let ch = &m.f[s0..(s0 + step).min(m.f.len())];
+        let mut u: Vec<usize> = ch.iter().flat_map(|t| t.iter().cloned()).collect();
+        u.sort_unstable();
+        u.dedup();
+        let pos: HashMap<usize, u32> = u.iter().enumerate().map(|(k, &i)| (i, k as u32)).collect();
+        let inv: Vec<u32> = ch.iter().flat_map(|t| t.iter().map(|i| pos[i])).collect();
+        parts.push(Part { v: u.iter().map(|&i| v[i]).collect(), n: u.iter().map(|&i| n[i]).collect(), uv: vec![[0.5, 0.5]; u.len()], i: inv });
+        s0 += step;
+    }
+    let color = TexSrc::Color(hx(&ostr(ob, "color", "#d8dce2")));
+    let refl = finish(&ostr(ob, "finish", "")).unwrap_or(0.85);
+    Ok((Extra { color, parts, refl, tag: format!("objet_{}", k) }, false))
+}
+
 fn object_part(path: Option<&PathBuf>, ob: &Value, pm: &[V3], k: usize, anchor: Option<V3>, target: usize) -> FResult<(Extra, bool)> {
+    if ostr(ob, "shape", "").starts_with('@') {
+        return drawn_part(ob, k);
+    }
     let mut cut = false;
     let mut nn: Option<Vec<V3>> = None;
     let mut cuv: Option<Vec<[f64; 2]>> = None;

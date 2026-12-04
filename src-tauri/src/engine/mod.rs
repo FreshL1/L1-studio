@@ -1,4 +1,5 @@
 //! Moteur L1 Weapon Studio (port Rust de engine/*.py).
+pub mod drawn;
 pub mod dxt;
 pub mod forge;
 pub mod glyphs;
