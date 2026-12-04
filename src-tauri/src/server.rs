@@ -500,6 +500,7 @@ fn get(app: &App, p: &str, q: &HashMap<String, String>) -> RR {
         "/favicon.ico" => Ok(rb(200, assets::FAVICON_ICO.to_vec(), "image/x-icon")),
         "/logo_icon.png" => Ok(rb(200, assets::LOGO_ICON.to_vec(), "image/png")),
         "/logo_full.jpg" => Ok(rb(200, assets::LOGO_FULL.to_vec(), "image/jpeg")),
+        "/logo_cut.png" => Ok(rb(200, assets::LOGO_CUT.to_vec(), "image/png")),
         "/api/last" => {
             let v: u64 = q.get("v").and_then(|s| s.parse().ok()).unwrap_or(0);
             let mut st = app.st.lock().unwrap();

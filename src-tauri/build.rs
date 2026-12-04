@@ -34,6 +34,7 @@ fn main() {
     writeln!(s, "pub static FAVICON_ICO: &[u8] = include_bytes!({:?});", ui.join("favicon.ico").to_string_lossy()).unwrap();
     writeln!(s, "pub static LOGO_ICON: &[u8] = include_bytes!({:?});", ui.join("logo_icon.png").to_string_lossy()).unwrap();
     writeln!(s, "pub static LOGO_FULL: &[u8] = include_bytes!({:?});", ui.join("logo_full.jpg").to_string_lossy()).unwrap();
+    writeln!(s, "pub static LOGO_CUT: &[u8] = include_bytes!({:?});", ui.join("logo_cut.png").to_string_lossy()).unwrap();
     writeln!(s, "pub static LISEZMOI: &[u8] = include_bytes!({:?});", root.join("LISEZMOI.txt").to_string_lossy()).unwrap();
     println!("cargo:rerun-if-changed={}", root.join("LISEZMOI.txt").display());
 

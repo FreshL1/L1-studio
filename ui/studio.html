@@ -333,7 +333,7 @@ body.has-model aside p.sub{display:none}
 #l1splash .wrap{position:relative;transition:transform .75s cubic-bezier(.6,0,.9,.4),opacity .75s ease-in}
 #l1splash .lgBox{position:relative;width:min(68vw,740px);aspect-ratio:16/9;display:grid;place-items:center}
 #l1splash .lgBox::before{content:"";position:absolute;width:58%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(130,70,255,.28),rgba(255,42,60,.10) 45%,transparent 70%);animation:l1halo 4s ease-in-out infinite}
-#l1splash .full{position:relative;width:100%;mix-blend-mode:screen;border-radius:0;animation:l1pop .9s cubic-bezier(.2,1.3,.4,1) both,l1float 5s ease-in-out 1s infinite,l1bright 3.2s ease-in-out infinite}
+#l1splash .full{position:relative;width:100%;mix-blend-mode:normal;-webkit-mask-image:none;mask-image:none;border-radius:0;animation:l1pop .9s cubic-bezier(.2,1.3,.4,1) both,l1float 5s ease-in-out 1s infinite,l1bright 3.2s ease-in-out infinite}
 #l1splash .orb{position:absolute;width:47%;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 8%,rgba(255,42,60,.95) 18%,transparent 30% 52%,rgba(34,211,107,.95) 68%,transparent 80%);-webkit-mask:radial-gradient(circle,transparent 63%,#000 64.5%,#000 66%,transparent 67.5%);mask:radial-gradient(circle,transparent 63%,#000 64.5%,#000 66%,transparent 67.5%);animation:l1spin 5s linear infinite;filter:blur(.4px) drop-shadow(0 0 6px rgba(255,255,255,.5))}
 #l1splash .orb.o2{width:56%;transform:rotate(60deg) scaleY(.32);animation:l1spin2 9s linear infinite reverse;opacity:.7}
 #l1splash .tx{color:#c9cfdb;letter-spacing:9px;text-shadow:0 0 14px rgba(130,70,255,.6)}
@@ -347,6 +347,14 @@ body.has-model aside p.sub{display:none}
 #l1splash.ready #l1spGo{opacity:1;transform:none;pointer-events:auto}
 #l1splash.ready .bar,#l1splash.ready .st{display:none}
 #l1splash.warp .wrap{transform:scale(1.9);opacity:0}
+/* ===== v118 : accueil avec galaxie + logo intégré ===== */
+#homeGx{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+#homeOv .hLogo{position:absolute;right:28px;top:14px;width:min(33vw,470px);aspect-ratio:958/508;pointer-events:none;user-select:none;display:grid;place-items:center}
+#homeOv .hLogo img{width:100%;position:relative;animation:l1float 5s ease-in-out infinite,l1bright 3.2s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(138,60,255,.25))}
+#homeOv .hLogo .orb{position:absolute;width:44%;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 8%,rgba(255,42,60,.95) 18%,transparent 30% 52%,rgba(34,211,107,.95) 68%,transparent 80%);-webkit-mask:radial-gradient(circle,transparent 63%,#000 64.5%,#000 66%,transparent 67.5%);mask:radial-gradient(circle,transparent 63%,#000 64.5%,#000 66%,transparent 67.5%);animation:l1spin 5s linear infinite}
+#homeOv .hLogo .orb.o2{width:54%;opacity:.7;animation:l1spin2 9s linear infinite reverse}
+#homeOv .hCards>div{background:rgba(18,19,26,.72)!important;backdrop-filter:blur(6px)}
+@media (max-width:1250px){#homeOv .hLogo{opacity:.3}}
 @keyframes l1float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @keyframes l1bright{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22) saturate(1.15)}}
 @keyframes l1halo{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.12);opacity:1}}
@@ -386,7 +394,7 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
   window.addEventListener('unhandledrejection',e=>{const r=e.reason;send(r&&r.message||r,'','',r&&r.stack);});})();
 </script></head>
 <body>
-<div id="l1splash"><canvas id="l1gx"></canvas><div class="wrap"><div class="lgBox"><div class="orb"></div><div class="orb o2"></div><img class="full" src="/logo_full.jpg" alt="L1"></div><div class="tx">Weapon Studio</div><div class="bar"><i></i></div><div class="st" id="l1spSt">Chargement…</div><button id="l1spGo">Entrer dans le studio →</button></div></div>
+<div id="l1splash"><canvas id="l1gx"></canvas><div class="wrap"><div class="lgBox"><div class="orb"></div><div class="orb o2"></div><img class="full" src="/logo_cut.png" alt="L1"></div><div class="tx">Weapon Studio</div><div class="bar"><i></i></div><div class="st" id="l1spSt">Chargement…</div><button id="l1spGo">Entrer dans le studio →</button></div></div>
 <div id="licGate" class="gate hidden"><div class="gcard">
   <div class="glogo"><img src="/logo_icon.png" alt="L1"></div>
   <h2>Activer <span>L1 Weapon Studio</span></h2>
@@ -4132,47 +4140,48 @@ if($('hq')){try{if(localStorage.getItem('l1hq')==='0')$('hq').checked=false;}cat
 if($('appTheme'))$('appTheme').onchange=()=>applyL1Theme($('appTheme').value);
 
 /* ===== v101 : finitions esthétiques ===== */
-(function(){const s=$('l1splash');if(!s)return;
-  /* ===== v117 : galaxie animée (canvas 2D) ===== */
-  const cv=$('l1gx'),x=cv.getContext('2d');const dpr=Math.min(1.5,window.devicePixelRatio||1);let W=1,H=1;
-  const rs=()=>{W=cv.width=Math.max(1,innerWidth*dpr|0);H=cv.height=Math.max(1,innerHeight*dpr|0);};rs();addEventListener('resize',rs);
+/* ===== v118 : galaxie animée réutilisable (écran de démarrage + accueil) ===== */
+function l1Galaxy(cv,o){o=Object.assign({cx:.5,cy:.47,size:1,dim:1},o||{});const x=cv.getContext('2d');const dpr=Math.min(1.5,window.devicePixelRatio||1);let W=1,H=1;
+  const rs=()=>{W=cv.width=Math.max(1,(cv.clientWidth||innerWidth)*dpr|0);H=cv.height=Math.max(1,(cv.clientHeight||innerHeight)*dpr|0);};rs();addEventListener('resize',rs);
   const g=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
   const COLS=[[255,60,80],[60,235,130],[170,110,255],[120,170,255]];
   const S=[];for(let i=0;i<3600;i++){const r=.04+.96*Math.pow(Math.random(),1.25),arm=i%2,core=r<.13;
     const c=core?[255,236,210]:(Math.random()<.22?COLS[2+(i%2)]:COLS[arm]);const mx=Math.min(1,r*1.6);
     S.push({r,a:arm*Math.PI+r*7.5+g()*.5*(1.2-r),z:g()*.05*(1-r),s:(core?1.6:.7)+Math.random()*1.3,c:[c[0]*mx+255*(1-mx),c[1]*mx+240*(1-mx),c[2]*mx+225*(1-mx)],ph:Math.random()*6.28,tw:.5+Math.random()*2});}
   const B=[];for(let i=0;i<380;i++)B.push({x:Math.random(),y:Math.random(),s:.4+Math.random()*1.2,ph:Math.random()*6.28,tw:.6+Math.random()*2.4});
-  /* nébuleuse précalculée */
   const nb=document.createElement('canvas');nb.width=nb.height=512;{const n=nb.getContext('2d');n.globalCompositeOperation='lighter';
     for(const [px,py,rr,c,a] of [[.3,.45,.42,'255,40,70',.22],[.72,.55,.42,'30,220,120',.2],[.5,.5,.3,'140,70,255',.28],[.42,.62,.22,'90,120,255',.14],[.62,.36,.2,'255,90,160',.12]]){
       const gr=n.createRadialGradient(px*512,py*512,0,px*512,py*512,rr*512);gr.addColorStop(0,'rgba('+c+','+a+')');gr.addColorStop(1,'rgba('+c+',0)');n.fillStyle=gr;n.fillRect(0,0,512,512);}}
-  let rot=0,last=performance.now(),raf=0,warp=0,meteor=null;const t0=performance.now();
-  function draw(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+  let rot=0,last=performance.now(),raf=0,warp=0,meteor=null,run=true;
+  function draw(now){if(!run)return;const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+    if(cv.clientWidth&&Math.abs(cv.clientWidth*dpr-W)>2)rs();
     rot+=dt*(.06+warp*1.2);if(warp)warp=Math.min(1,warp+dt*1.6);
     x.globalCompositeOperation='source-over';x.globalAlpha=1;x.fillStyle='#020205';x.fillRect(0,0,W,H);
-    const cx=W/2,cy=H*.47,R=Math.max(W,H)*.52*(1+warp*warp*2.5);
+    const cx=W*o.cx,cy=H*o.cy,R=Math.max(W,H)*.52*o.size*(1+warp*warp*2.5);
     x.globalCompositeOperation='lighter';
-    for(const b of B){const k=.35+.65*(.5+.5*Math.sin(t*b.tw+b.ph));x.fillStyle='rgba(220,225,255,'+(k*.7).toFixed(3)+')';const z=b.s*dpr;x.fillRect(b.x*W,b.y*H,z,z);}
-    x.save();x.translate(cx,cy);x.rotate(rot*.5);x.scale(1,.55);x.globalAlpha=.9;const nz=Math.max(W,H)*1.15*(1+warp*2);x.drawImage(nb,-nz/2,-nz/2,nz,nz);x.restore();x.globalAlpha=1;
-    const co=x.createRadialGradient(cx,cy,0,cx,cy,R*.34);co.addColorStop(0,'rgba(255,240,225,.32)');co.addColorStop(.3,'rgba(190,120,255,.16)');co.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=co;x.fillRect(cx-R*.35,cy-R*.35,R*.7,R*.7);
+    for(const b of B){const k=.35+.65*(.5+.5*Math.sin(t*b.tw+b.ph));x.fillStyle='rgba(220,225,255,'+(k*.7*o.dim).toFixed(3)+')';const z=b.s*dpr;x.fillRect(b.x*W,b.y*H,z,z);}
+    x.save();x.translate(cx,cy);x.rotate(rot*.5);x.scale(1,.55);x.globalAlpha=.9*o.dim;const nz=Math.max(W,H)*1.15*o.size*(1+warp*2);x.drawImage(nb,-nz/2,-nz/2,nz,nz);x.restore();x.globalAlpha=1;
+    const co=x.createRadialGradient(cx,cy,0,cx,cy,R*.34);co.addColorStop(0,'rgba(255,240,225,'+(.32*o.dim)+')');co.addColorStop(.3,'rgba(190,120,255,'+(.16*o.dim)+')');co.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=co;x.fillRect(cx-R*.35,cy-R*.35,R*.7,R*.7);
     const ct=Math.cos(.2),sn=Math.sin(.2);
     for(const p of S){const a=p.a+rot*(1.6-p.r*.9),px=Math.cos(a)*p.r*R,py=(Math.sin(a)*p.r+p.z)*R*.36;
       const X=cx+px*ct-py*sn,Y=cy+px*sn+py*ct;if(X<-4||Y<-4||X>W+4||Y>H+4)continue;
-      const k=(.55+.45*Math.sin(t*p.tw+p.ph))*(1-warp*.6),z=p.s*dpr*(1+warp*2);
+      const k=(.55+.45*Math.sin(t*p.tw+p.ph))*(1-warp*.6)*o.dim,z=p.s*dpr*(1+warp*2);
       x.fillStyle='rgba('+(p.c[0]|0)+','+(p.c[1]|0)+','+(p.c[2]|0)+','+k.toFixed(3)+')';x.fillRect(X,Y,z,z);}
     if(!meteor&&Math.random()<dt*.35)meteor={x:Math.random()*W,y:Math.random()*H*.4,vx:(Math.random()<.5?-1:1)*W*.9,vy:H*.35,l:0};
     if(meteor){meteor.l+=dt;const m=meteor,x1=m.x+m.vx*m.l,y1=m.y+m.vy*m.l;const gr=x.createLinearGradient(x1,y1,x1-m.vx*.12,y1-m.vy*.12);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');
       x.strokeStyle=gr;x.lineWidth=1.6*dpr;x.beginPath();x.moveTo(x1,y1);x.lineTo(x1-m.vx*.12,y1-m.vy*.12);x.stroke();if(m.l>.9)meteor=null;}
     raf=requestAnimationFrame(draw);}
   raf=requestAnimationFrame(draw);
+  return{warp(){warp=.01;},stop(){run=false;cancelAnimationFrame(raf);removeEventListener('resize',rs);},start(){if(run)return;run=true;last=performance.now();addEventListener('resize',rs);rs();raf=requestAnimationFrame(draw);}};}
+(function(){const s=$('l1splash');if(!s)return;const GX=l1Galaxy($('l1gx'));const t0=performance.now();
   /* barre de chargement puis bouton */
   let loaded=document.readyState==='complete';if(!loaded)addEventListener('load',()=>{loaded=true;});setTimeout(()=>{loaded=true;},5000);
   const bar=s.querySelector('.bar i'),stx=$('l1spSt'),T=(m)=>{try{return tr(m);}catch(_){return m;}};let lastMsg='',ready=false;
   const tick=()=>{if(ready)return;const el=(performance.now()-t0)/2800;let p=Math.min(el,loaded?1:.88);bar.style.width=(p*100).toFixed(1)+'%';
     const m=p<.35?'Chargement du moteur 3D…':p<.7?'Préparation des styles…':p<1?'Initialisation du studio…':'Prêt !';if(m!==lastMsg){lastMsg=m;stx.textContent=T(m);}
     if(p>=1){ready=true;setTimeout(()=>{s.classList.add('ready');try{$('l1spGo').focus();}catch(_){}},250);return;}setTimeout(tick,60);};tick();
-  let gone=false;const go=()=>{if(gone||!ready)return;gone=true;warp=.01;s.classList.add('warp');removeEventListener('keydown',kd,true);
-    setTimeout(()=>{s.classList.add('out');setTimeout(()=>{cancelAnimationFrame(raf);removeEventListener('resize',rs);s.remove();},650);},650);};
+  let gone=false;const go=()=>{if(gone||!ready)return;gone=true;GX.warp();s.classList.add('warp');removeEventListener('keydown',kd,true);
+    setTimeout(()=>{s.classList.add('out');setTimeout(()=>{GX.stop();s.remove();},650);},650);};
   const kd=e=>{if(ready&&!gone&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();go();}};
   $('l1spGo').onclick=go;addEventListener('keydown',kd,true);})();
 (function(){const m=$('msg');if(!m)return;let t1,t2;new MutationObserver(()=>{clearTimeout(t1);clearTimeout(t2);m.style.opacity='';m.style.transform='';m.style.display='';
@@ -4871,16 +4880,16 @@ $('aideBtn')&&($('aideBtn').onclick=showAide);
 let _homeEl=null;
 const CHROME_GRAD='linear-gradient(180deg,#fff,#c7ccd6 42%,#8b93a0 54%,#eef1f6 72%,#aab0bc)';
 function buildHome(){if(_homeEl)return;const o=document.createElement('div');o.id='homeOv';
-  o.style.cssText='position:fixed;inset:0;z-index:9500;background:var(--bg);display:flex;flex-direction:column;overflow:auto;font-family:Inter,system-ui,sans-serif;color:var(--text)';
+  o.style.cssText='position:fixed;inset:0;z-index:9500;background:#020205;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;font-family:Inter,system-ui,sans-serif;color:var(--text)';
   const chrome=(sz)=>'<img src="/logo_icon.png" alt="L1" style="height:'+Math.round(sz*1.25)+'px;width:auto;border-radius:'+Math.round(sz*.28)+'px;vertical-align:middle;display:inline-block">';
   const card=(ic,t,d)=>'<div style="background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;transition:border-color .15s,transform .12s" onmouseover="this.style.borderColor=\'var(--accent)\';this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.borderColor=\'var(--line)\';this.style.transform=\'none\'"><div style="width:38px;height:38px;border-radius:9px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font:800 12px Inter;color:var(--accent)">'+ic+'</div><div style="font-weight:700;font-size:15px;margin-top:10px">'+t+'</div><div style="font-size:13px;color:var(--muted);margin-top:3px">'+d+'</div></div>';
   o.innerHTML=''
-   +'<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--line);position:relative;z-index:2">'
+   +'<canvas id="homeGx"></canvas>'
+   +'<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 120px 14px 22px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(2,2,5,.45);backdrop-filter:blur(8px);position:relative;z-index:2">'
    +'<div style="display:flex;align-items:center;gap:12px">'+chrome(26)+'<div style="font-family:\'Arial Black\',Impact,sans-serif;font-size:17px;letter-spacing:.5px">WEAPON STUDIO</div><span style="font:700 10px Inter;letter-spacing:1px;color:var(--muted);border:1px solid var(--line);padding:4px 8px;border-radius:999px;margin-left:4px">ÉDITION PRO</span></div>'
    +'<button id="homeClose" style="background:var(--accent);color:#07101e;font:800 13px Inter;border:0;padding:10px 18px;border-radius:10px;cursor:pointer">Entrer dans le studio →</button></div>'
-   +'<div style="position:relative;flex:1">'
-   +'<div aria-hidden="true" style="position:absolute;top:-120px;right:-80px;width:620px;height:620px;background:radial-gradient(circle,var(--accentSoft),transparent 62%);pointer-events:none"></div>'
-   +'<img aria-hidden="true" src="/logo_icon.png" alt="" style="position:absolute;right:-40px;top:30px;width:440px;height:440px;opacity:.07;pointer-events:none;user-select:none;border-radius:90px">'
+   +'<div style="position:relative;flex:1;z-index:1">'
+   +'<div class="hLogo" aria-hidden="true"><div class="orb"></div><div class="orb o2"></div><img src="/logo_cut.png" alt=""></div>'
    +'<div style="position:relative;max-width:980px;width:100%;margin:0 auto;padding:46px 24px 40px;box-sizing:border-box">'
    +'<div style="font:700 12px Inter;letter-spacing:3px;color:var(--muted)">CRÉE · PERSONNALISE · EXPORTE POUR FIVEM</div>'
    +'<div style="font-family:\'Arial Black\',Impact,sans-serif;font-size:46px;line-height:1.02;margin-top:12px">TES REPLACES D\'ARMES.<br><span style="color:var(--accent)">UN SEUL STUDIO.</span></div>'
@@ -4889,7 +4898,7 @@ function buildHome(){if(_homeEl)return;const o=document.createElement('div');o.i
    +'<button id="homeEnter" style="background:var(--panel);color:var(--text);font:700 15px Inter;border:1px solid var(--line);padding:15px 24px;border-radius:12px;cursor:pointer">Ouvrir le studio</button></div>'
    +'<div id="homeRecentWrap" style="display:none"><div style="font:700 11px Inter;letter-spacing:2px;color:var(--muted);margin:34px 0 12px">REPRENDRE UN PROJET</div><div id="homeRecent" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px"></div></div>'
    +'<div style="font:700 11px Inter;letter-spacing:2px;color:var(--muted);margin:34px 0 12px">CE QUE TU PEUX FAIRE</div>'
-   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px">'
+   +'<div class="hCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px">'
    +card('SKN','Skin &amp; couleurs','Plein de styles premium (chrome, holo, lave, marbre doré…), palettes assorties et « Surprends-moi ».')
    +card('IMG','Logos, texte &amp; stickers','Fond transparent, des deux côtés, calques et stickers perso.')
    +card('3D','Aperçu 3D &amp; décors','Tourne l\'arme dans de beaux décors, ambiances de lumière.')
@@ -4908,8 +4917,9 @@ async function loadHomeRecent(){if(!_homeEl)return;const box=_homeEl.querySelect
   if(wrap)wrap.style.display='block';
   box.innerHTML=fs.map(p=>'<button class="homeProj" data-n="'+encodeURIComponent(p.name)+'" style="text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0;overflow:hidden;cursor:pointer"><span style="display:block;height:104px;background:#0e121b center/cover no-repeat;background-image:url(\''+p.thumb+'\')"></span><span style="display:block;padding:9px 11px;font:700 13px Inter;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(p.name||'')+'</span></button>').join('');
   box.querySelectorAll('.homeProj').forEach(b=>b.onclick=()=>{const n=decodeURIComponent(b.dataset.n);closeHome();openProjectNamed(n);});}
-function showHome(){buildHome();_homeEl.style.display='flex';loadHomeRecent();if(typeof cleanIcons==='function')cleanIcons(_homeEl);}
-function closeHome(){if(_homeEl)_homeEl.style.display='none';}
+let _homeGx=null;
+function showHome(){buildHome();_homeEl.style.display='flex';try{if(!_homeGx)_homeGx=l1Galaxy(_homeEl.querySelector('#homeGx'),{cx:.81,cy:.24,size:.55,dim:.9});else _homeGx.start();}catch(_){}loadHomeRecent();if(typeof cleanIcons==='function')cleanIcons(_homeEl);}
+function closeHome(){if(_homeEl)_homeEl.style.display='none';if(_homeGx)_homeGx.stop();}
 /* ===================== Éclairage manuel ===================== */
 window.LIGHTMAN={on:false,i:1,w:0,h:0.6};
 function lmSync(){window.LIGHTMAN.on=$('lmOn').checked;window.LIGHTMAN.i=+$('lmI').value/100;window.LIGHTMAN.w=+$('lmW').value/100;window.LIGHTMAN.h=+$('lmH').value/100*1.4-0.2;if(typeof wake==='function')wake(700);}

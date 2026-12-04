@@ -1,5 +1,13 @@
-L1 WEAPON STUDIO — VERSION 117 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 118 · EDITION PRO
 ===========================================
+
+NOUVEAU EN VERSION 118 (logo integre, accueil galaxie)
+- Ecran de demarrage : le logo L1 est maintenant detoure et se fond dans
+  la galaxie (plus de cadre/rectangle visible autour).
+- Ecran d'accueil : meme galaxie animee en fond, logo L1 integre a droite
+  avec ses anneaux lumineux, cartes en verre fume.
+- Correction : le choix de langue ne cache plus le bouton "Entrer dans le
+  studio", et plus de barre de defilement horizontale sur l'accueil.
 
 NOUVEAU EN VERSION 117 (ecran de demarrage galaxie)
 - Nouvel ecran de lancement : le logo L1 flotte au milieu d'une galaxie
