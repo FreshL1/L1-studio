@@ -674,8 +674,6 @@ fn get(app: &App, p: &str, q: &HashMap<String, String>) -> RR {
             Ok(b) => Ok(rb(200, b, "model/gltf-binary")),
             Err(_) => Ok(err(404, "pas de ped")),
         },
-        // perso fourni avec l'app : « Joe Ex4 personnage 2 » par JoeAbouAbdallah (Sketchfab), CC BY 4.0
-        "/api/ped-default" => Ok(rb(200, include_bytes!("../assets/perso_defaut.glb").to_vec(), "model/gltf-binary")),
         "/api/myshapes" => Ok(rj(200, json!(list_dir(&app.paths.myshapes).into_iter().filter(|f| SHAPE_EXT.iter().any(|e| f.to_lowercase().ends_with(e))).collect::<Vec<_>>()))),
         "/api/myshape-thumb" => {
             let f = app.paths.myshapes.join(&qn);

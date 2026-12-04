@@ -1,5 +1,9 @@
-L1 WEAPON STUDIO — VERSION 131 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 132 · EDITION PRO
 ============================================
+
+NOUVEAU EN VERSION 132
+- L'onglet « Perso » de la version 131 est retiré : retour aux 5 onglets
+  (Arme, Images, Décor, Musique, Export). L'app est aussi plus légère.
 
 NOUVEAU EN VERSION 131 (onglet Perso)
 - Nouvel onglet « Perso » : ton arme tenue par un vrai personnage, à taille réelle.

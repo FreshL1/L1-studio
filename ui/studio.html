@@ -178,7 +178,7 @@
   .gcard .btn.go{display:flex}
 
   /* ===================== Onglets ===================== */
-  #tabbar{position:sticky;top:56px;z-index:3;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;background:var(--panel);padding:4px 0 8px;margin:0 -2px 2px}
+  #tabbar{position:sticky;top:56px;z-index:3;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:var(--panel);padding:4px 0 8px;margin:0 -2px 2px}
   #tabbar .tb{display:flex;flex-direction:column;align-items:center;gap:3px;background:transparent;border:1px solid transparent;border-radius:7px;color:var(--muted);font:600 10.5px/1 inherit;padding:7px 2px 6px;cursor:pointer}
   #tabbar .tb svg{width:17px;height:17px}
   #tabbar .tb:hover{color:var(--text);background:var(--panel2)}
@@ -443,7 +443,6 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
       <button class="tb on" data-t="arme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg>Arme</button>
       <button class="tb" data-t="images"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5l-5-5-8.5 9"/></svg>Images</button>
       <button class="tb" data-t="decor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3.5l2.5 5 5.5.8-4 4 1 5.6-5-2.7-5 2.7 1-5.6-4-4 5.5-.8z"/></svg>Décor</button>
-      <button class="tb" data-t="perso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="7.5" r="3.6"/><path d="M4.8 20.5c.9-4.2 3.7-6.4 7.2-6.4s6.3 2.2 7.2 6.4"/></svg>Perso</button>
       <button class="tb" data-t="musique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Musique</button>
       <button class="tb" data-t="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.5 7.8L12 3.5 3.5 7.8v8.4l8.5 4.3 8.5-4.3z"/><path d="M3.5 7.8l8.5 4.4 8.5-4.4M12 12.2v8.3"/></svg>Export</button>
     </nav>
@@ -636,35 +635,6 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
       <select id="modelSel"></select>
     </div>
 
-    <div class="sec" data-tab="perso" id="charSec">
-      <h2>Personnage</h2>
-      <div id="charNo" style="display:none;font-size:12px;color:var(--accent);margin:0 0 8px">Charge d’abord une arme (onglet Arme) pour la voir en main.</div>
-      <div style="font-size:11.5px;color:var(--muted);margin:-2px 0 8px">Vois ton arme tenue par un personnage, à taille réelle, comme en jeu.</div>
-      <label class="row">Posture</label>
-      <div class="seg" id="charPose" style="display:grid;grid-template-columns:repeat(3,1fr)"><button data-p="tient">Arme baissée</button><button data-p="vise">Visée</button><button data-p="unemain">Une main</button><button data-p="hanche">Hanche</button><button data-p="haut">Prêt</button><button data-p="repos">Repos</button></div>
-      <div id="charLook" style="display:none;margin-top:8px"><label class="row">Tenue du perso</label>
-        <div class="seg" id="charOutfit"><button data-o="street">Street</button><button data-o="nu">Torse nu</button><button data-o="tact">Tactique</button></div>
-        <div style="display:flex;gap:7px;margin-top:7px;align-items:center"><span style="font-size:11.5px;color:var(--muted);margin-right:2px">Peau</span><button class="skinSw" data-s="0" style="background:#e3b48f"></button><button class="skinSw" data-s="1" style="background:#b27a52"></button><button class="skinSw" data-s="2" style="background:#6b4129"></button></div></div>
-      <div id="charView" style="display:none;margin-top:8px"><label class="row">Vue caméra</label>
-        <div class="seg"><button data-v="libre">Libre</button><button data-v="epaule">Épaule</button><button data-v="fps">1re personne</button><button data-v="profil">Profil</button></div></div>
-      <div style="display:flex;gap:6px;margin-top:8px"><button class="btn alt" id="charPedBtn" style="margin:0;flex:1">👤 Importer un vrai perso (.glb)</button><button class="btn alt" id="charPedOff" style="margin:0;flex:0 0 auto;width:auto;display:none" title="Revenir au mannequin">Mannequin</button></div>
-      <input type="file" id="charPedFile" accept=".glb" style="display:none">
-      <div id="charMsg" style="font-size:11.5px;color:var(--muted);margin-top:6px">Ton ped FiveM exporté en .glb (avec son squelette) : il remplace le mannequin et reste enregistré.</div>
-      <div id="charCredit" style="display:none;font-size:10.5px;color:var(--muted);opacity:.75;margin-top:4px">Perso : « Joe Ex4 personnage 2 » par JoeAbouAbdallah (Sketchfab) · CC BY 4.0</div>
-    </div>
-    <div class="sec" data-tab="perso" id="adjSec">
-      <h2>Placement de l’arme</h2>
-      <div style="font-size:11.5px;color:var(--muted);margin:-2px 0 8px">Déplace et tourne l’arme pour qu’elle tombe pile dans la main. Le réglage est gardé pour cette arme.</div>
-      <button class="btn" id="adjGrab" style="margin:0 0 4px">✋ Bouger l’arme à la souris</button>
-      <div id="adjGrabHint" style="display:none;font-size:11.5px;color:var(--muted);margin:0 0 6px">Clic gauche : déplacer · Clic droit : tourner · Molette : avancer / reculer</div>
-      <div class="adjRow"><div class="adjL"><span>Avant / arrière</span><b id="adjFv">0</b></div><input type="range" id="adjF" min="-20" max="20" step="0.5" value="0"></div>
-      <div class="adjRow"><div class="adjL"><span>Haut / bas</span><b id="adjUv">0</b></div><input type="range" id="adjU" min="-15" max="15" step="0.5" value="0"></div>
-      <div class="adjRow"><div class="adjL"><span>Gauche / droite</span><b id="adjZv">0</b></div><input type="range" id="adjZ" min="-15" max="15" step="0.5" value="0"></div>
-      <div class="adjRow"><div class="adjL"><span>Pointer haut / bas</span><b id="adjPv">0</b></div><input type="range" id="adjP" min="-60" max="60" step="1" value="0"></div>
-      <div class="adjRow"><div class="adjL"><span>Pointer gauche / droite</span><b id="adjYv">0</b></div><input type="range" id="adjY" min="-60" max="60" step="1" value="0"></div>
-      <div class="adjRow"><div class="adjL"><span>Pencher</span><b id="adjRv">0</b></div><input type="range" id="adjR" min="-90" max="90" step="1" value="0"></div>
-      <button class="btn alt" id="adjReset" style="margin-top:8px">Remettre à zéro</button>
-    </div>
     <div class="sec" data-tab="decor">
       <h2>Rotation</h2>
       <label class="row">Angle de vue rapide</label>
@@ -2579,8 +2549,6 @@ if(!SIM){
   if($('charPedFile'))$('charPedFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)pedUseMain(await f.arrayBuffer(),true,false);};
   if(off)off.onclick=()=>{CHAR.usePed=!CHAR.usePed;try{CHAR.usePed?localStorage.removeItem('l1pedOff'):localStorage.setItem('l1pedOff','1');}catch(_){}
     if(CHAR.pose!=='none')charSet(CHAR.pose,null);offUI();pm(CHAR.usePed?'Perso remis.':'Mannequin remis : choisis sa tenue plus haut.');};
-  fetch('/api/ped').then(r=>r.ok?r.arrayBuffer().then(b=>[b,false]):fetch('/api/ped-default').then(r2=>r2.ok?r2.arrayBuffer().then(b=>[b,true]):null))
-    .then(x=>{if(x&&x[0].byteLength>100)pedUseMain(x[0],false,x[1]);}).catch(()=>{});
 }
 if(simChan&&SIM)simChan.onmessage=ev=>{const m=ev.data;if(m&&m.t==='tex'&&scene){const seen=new Set();scene.meshes.forEach(me=>{const t=me.src&&me.src.tex;if(t&&t.name===m.name&&!seen.has(t)&&t.w===m.w&&t.h===m.h){seen.add(t);uploadTex(t,m.data);}});}};
 requestAnimationFrame(frame);
@@ -4051,7 +4019,7 @@ if($('adjReset'))$('adjReset').onclick=()=>{CHAR.adj={f:0,u:0,z:0,p:0,y:0,r:0};a
     else poll=setInterval(()=>{if(scene&&localStorage.getItem('l1tab')==='perso')enter();},800);};
   setTab=function(t){const was=CHAR.pose;_st(t);if(t==='perso')enter();else{clearInterval(poll);grabSet(false);if(was!=='none'){CHAR.keep=was;charSet('none',null);}}};
   try{if(localStorage.getItem('l1tab')==='perso')enter();}catch(_){}}
-setTab((()=>{try{return localStorage.getItem('l1tab')||'arme';}catch(_){return 'arme';}})());
+setTab((()=>{try{const t=localStorage.getItem('l1tab');return t&&t!=='perso'?t:'arme';}catch(_){return 'arme';}})());
 
 /* ===================== Mes looks (styles réutilisables) ===================== */
 const LOOK_IDS=['skTheme','skTheme2','skMix','skC1','skC2','skC3','skDetail','skScale','skAge','skAll','mtOn','mtFinish','mtRefl','mtBump',
