@@ -1,5 +1,12 @@
-L1 WEAPON STUDIO — VERSION 125 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 126 · EDITION PRO
 =============================================
+
+NOUVEAU EN VERSION 126 (envoi des exports fiable)
+  - Chaque replace exportée est gardée par l'app jusqu'à son envoi : si l'aperçu
+    animé ne peut pas partir, l'app l'envoie quand même toute seule.
+  - « Exporter le pack » envoie aussi la replace.
+  - Onglet Export : un seul gros bouton « Exporter la replace », les autres
+    options sont plus discrètes.
 
 NOUVEAU EN VERSION 125 (interface plus propre)
   - Accueil : vraies icônes sur les cartes, titre qui ne passe plus sur le logo,

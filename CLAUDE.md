@@ -276,6 +276,8 @@ Rules:
   uniquement) : `L1_DEV_NOLIC=1` (sans licence), `L1_FAKE_VERSION=90.0.0`
   (simuler une vieille version), lancer avec `--no-window` (port 47815).
 
+Depuis la v126 : /api/build?save=1&dc=1 garde la replace côté serveur (dc_pend, en-tête X-Dc) ; la page envoie le GIF avec pid, sinon le serveur envoie seul après 45 s. La fermeture de la fenêtre attend la fin des envois (discord_pending).
+
 ## 12. Licences : suivi et blocage à distance (v108+)
 
 - Chaque message Discord (export + « Licence activée ») contient le nom du client,

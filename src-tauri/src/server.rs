@@ -405,6 +405,111 @@ fn bug(app: &App, path: &str, msg: &str) -> Resp {
 
 /// Envoie un message + fichiers sur un webhook Discord. Err((code HTTP, message)).
 /// Réessaie tout seul si Discord demande d'attendre (429).
+/// envoi d'une replace sur le Discord de Fresh (rpf/ydr + GIF ou image), avec .zip / parties si trop lourd
+fn discord_send(url: &str, who: &str, name: &str, ext: &str, rpf_b: &[u8], gif_b: &[u8], img_b: &[u8]) -> Value {
+    let safe = {
+        let s: String = name.chars().map(|c| if c.is_alphanumeric() || " -_".contains(c) { c } else { '_' }).collect();
+        let s = s.trim().to_string();
+        if s.is_empty() {
+            "arme".to_string()
+        } else {
+            s
+        }
+    };
+            let head = format!(":gun: Nouvelle replace creee avec **L1 Weapon Studio** : **{}**\n{}", name, who);
+            let gif_file = |v: &mut Vec<(String, Vec<u8>, &'static str)>| {
+                if !gif_b.is_empty() {
+                    v.push((format!("{}.gif", safe), gif_b.to_vec(), "image/gif"));
+                } else if !img_b.is_empty() {
+                    v.push((format!("{}.jpg", safe), img_b.to_vec(), "image/jpeg"));
+                }
+            };
+            // 1) tout d'un coup (marche sur les serveurs boostés, ou si la replace est petite)
+            let mut files = Vec::new();
+            gif_file(&mut files);
+            if !rpf_b.is_empty() {
+                files.push((format!("{}.{}", safe, ext), rpf_b.to_vec(), "application/octet-stream"));
+            }
+            let total: usize = files.iter().map(|f| f.1.len()).sum();
+            let first = if total > DC_LIMIT && !rpf_b.is_empty() { Err((413, String::new())) } else { discord_post(&url, &head, &files) };
+            if first.is_ok() || rpf_b.is_empty() {
+                return match first {
+                    Ok(_) => json!({"ok": true}),
+                    Err(m) => json!({"ok": false, "error": m.1}),
+                };
+            }
+            if first.as_ref().err().map(|e| e.0) != Some(413) {
+                return (json!({"ok": false, "error": first.err().unwrap().1}));
+            }
+            // 2) trop lourd : on compresse en .zip
+            let zipped = {
+                let mut cur = std::io::Cursor::new(Vec::new());
+                {
+                    let mut z = zip::ZipWriter::new(&mut cur);
+                    let o = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated).compression_level(Some(9));
+                    if z.start_file(format!("{}.{}", safe, ext), o).is_err() { return json!({"ok": false, "error": "zip"}); }
+                    if z.write_all(rpf_b).is_err() { return json!({"ok": false, "error": "zip"}); }
+                    if z.finish().is_err() { return json!({"ok": false, "error": "zip"}); }
+                }
+                cur.into_inner()
+            };
+            let zname = format!("{}.zip", safe);
+            let mut files = Vec::new();
+            gif_file(&mut files);
+            files.push((zname.clone(), zipped.clone(), "application/zip"));
+            let ztotal: usize = files.iter().map(|f| f.1.len()).sum();
+            match if ztotal > DC_LIMIT { Err((413, String::new())) } else { discord_post(&url, &head, &files) } {
+                Ok(_) => return json!({"ok": true, "zip": true}),
+                Err((c, m)) if c != 413 => return json!({"ok": false, "error": m}),
+                _ => {}
+            }
+            // 3) toujours trop lourd : découpé en morceaux (.zip.001, .002…) envoyés à la suite
+            for part in [9_000_000usize, 7_500_000] {
+                let chunks: Vec<&[u8]> = zipped.chunks(part).collect();
+                let n = chunks.len();
+                if n > 25 {
+                    break;
+                }
+                let mut ok = true;
+                for (i, c) in chunks.iter().enumerate() {
+                    let mut files = Vec::new();
+                    if i == 0 {
+                        gif_file(&mut files);
+                    }
+                    files.push((format!("{}.{:03}", zname, i + 1), c.to_vec(), "application/octet-stream"));
+                    let txt = if i == 0 {
+                        format!("{}\n:package: Fichier lourd : envoye en **{} parties**. Telecharge-les toutes dans le meme dossier puis ouvre le **.001** avec **7-Zip** (clic droit > 7-Zip > Extraire).", head, n)
+                    } else {
+                        format!(":package: **{}** : partie {}/{}", name, i + 1, n)
+                    };
+                    match discord_post(&url, &txt, &files) {
+                        Ok(_) => std::thread::sleep(Duration::from_millis(700)),
+                        Err((413, _)) if i == 0 => {
+                            ok = false;
+                            break;
+                        }
+                        Err((_, m)) => return json!({"ok": false, "error": format!("{} (partie {}/{})", m, i + 1, n)}),
+                    }
+                }
+                if ok {
+                    return (json!({"ok": true, "parts": n}));
+                }
+            }
+            json!({"ok": false, "error": "Fichier trop lourd pour Discord, meme decoupe."})
+        
+}
+/* v126 : replaces exportées en attente d'envoi (la page envoie avec le GIF ; sinon le serveur envoie seul après 45 s) */
+struct DcPend {
+    name: String,
+    ext: String,
+    data: Arc<Vec<u8>>,
+    url: String,
+    who: String,
+}
+fn dc_pend() -> &'static Mutex<HashMap<String, DcPend>> {
+    static M: std::sync::OnceLock<Mutex<HashMap<String, DcPend>>> = std::sync::OnceLock::new();
+    M.get_or_init(|| Mutex::new(HashMap::new()))
+}
 /* v124 : envois Discord en cours -> la fermeture de la fenêtre attend qu'ils soient finis */
 static DC_BUSY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 static DC_HOLD: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -414,7 +519,7 @@ fn now_secs() -> u64 {
 /// vrai tant qu'un envoi Discord est en cours (ou annoncé par l'interface il y a moins de 90 s)
 pub fn discord_pending() -> bool {
     use std::sync::atomic::Ordering::SeqCst;
-    DC_BUSY.load(SeqCst) > 0 || now_secs() < DC_HOLD.load(SeqCst)
+    DC_BUSY.load(SeqCst) > 0 || now_secs() < DC_HOLD.load(SeqCst) || !dc_pend().lock().unwrap().is_empty()
 }
 struct DcGuard;
 impl DcGuard {
@@ -1054,117 +1159,38 @@ fn post(app: &App, p: &str, q: &HashMap<String, String>, h: &HeaderMap, body: &[
         }
         "/api/discord" => {
             let _busy = DcGuard::new();
-            let url = app.webhook();
-            if url.is_empty() || !url.contains("webhooks") {
-                return Ok(rj(200, json!({"skip": true})));
-            }
             let j = json_body(body);
-            let name: String = j.get("name").and_then(|x| x.as_str()).unwrap_or("Arme").trim().chars().take(80).collect();
-            let name = if name.is_empty() { "Arme".to_string() } else { name };
-            let safe = {
-                let s: String = name.chars().map(|c| if c.is_alphanumeric() || " -_".contains(c) { c } else { '_' }).collect();
-                let s = s.trim().to_string();
-                if s.is_empty() {
-                    "arme".to_string()
-                } else {
-                    s
-                }
-            };
             let dec = |k: &str| -> Result<Vec<u8>, ()> {
                 match j.get(k).and_then(|x| x.as_str()) {
                     Some(s) if !s.is_empty() => base64::engine::general_purpose::STANDARD.decode(s).map_err(|_| ()),
                     _ => Ok(vec![]),
                 }
             };
-            let ext = match j.get("ext").and_then(|x| x.as_str()) {
-                Some("ydr") => "ydr",
-                _ => "rpf",
-            };
             let (rpf_b, gif_b, img_b) = match (dec("rpf"), dec("gif"), dec("img")) {
                 (Ok(a), Ok(b), Ok(c)) => (a, b, c),
                 _ => return Ok(rj(200, json!({"ok": false, "error": "donnees illisibles"}))),
             };
-            let head = format!(":gun: Nouvelle replace creee avec **L1 Weapon Studio** : **{}**\n{}", name, client_line(app));
-            let gif_file = |v: &mut Vec<(String, Vec<u8>, &'static str)>| {
-                if !gif_b.is_empty() {
-                    v.push((format!("{}.gif", safe), gif_b.clone(), "image/gif"));
-                } else if !img_b.is_empty() {
-                    v.push((format!("{}.jpg", safe), img_b.clone(), "image/jpeg"));
-                }
-            };
-            // 1) tout d'un coup (marche sur les serveurs boostés, ou si la replace est petite)
-            let mut files = Vec::new();
-            gif_file(&mut files);
-            if !rpf_b.is_empty() {
-                files.push((format!("{}.{}", safe, ext), rpf_b.clone(), "application/octet-stream"));
-            }
-            let total: usize = files.iter().map(|f| f.1.len()).sum();
-            let first = if total > DC_LIMIT && !rpf_b.is_empty() { Err((413, String::new())) } else { discord_post(&url, &head, &files) };
-            if first.is_ok() || rpf_b.is_empty() {
-                return Ok(rj(200, match first {
-                    Ok(_) => json!({"ok": true}),
-                    Err(m) => json!({"ok": false, "error": m.1}),
+            // replace gardée par le serveur à l'export
+            if let Some(pid) = j.get("pid").and_then(|x| x.as_str()) {
+                let p = dc_pend().lock().unwrap().remove(pid);
+                return Ok(rj(200, match p {
+                    None => json!({"ok": true, "already": true}),
+                    Some(p) => discord_send(&p.url, &p.who, &p.name, &p.ext, &p.data, &gif_b, &img_b),
                 }));
             }
-            if first.as_ref().err().map(|e| e.0) != Some(413) {
-                return Ok(rj(200, json!({"ok": false, "error": first.err().unwrap().1})));
+            let url = app.webhook();
+            if url.is_empty() || !url.contains("webhooks") {
+                return Ok(rj(200, json!({"skip": true})));
             }
-            // 2) trop lourd : on compresse en .zip
-            let zipped = {
-                let mut cur = std::io::Cursor::new(Vec::new());
-                {
-                    let mut z = zip::ZipWriter::new(&mut cur);
-                    let o = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated).compression_level(Some(9));
-                    z.start_file(format!("{}.{}", safe, ext), o)?;
-                    z.write_all(&rpf_b)?;
-                    z.finish()?;
-                }
-                cur.into_inner()
+            let name: String = j.get("name").and_then(|x| x.as_str()).unwrap_or("Arme").trim().chars().take(80).collect();
+            let name = if name.is_empty() { "Arme".to_string() } else { name };
+            let ext = match j.get("ext").and_then(|x| x.as_str()) {
+                Some("ydr") => "ydr",
+                _ => "rpf",
             };
-            let zname = format!("{}.zip", safe);
-            let mut files = Vec::new();
-            gif_file(&mut files);
-            files.push((zname.clone(), zipped.clone(), "application/zip"));
-            let ztotal: usize = files.iter().map(|f| f.1.len()).sum();
-            match if ztotal > DC_LIMIT { Err((413, String::new())) } else { discord_post(&url, &head, &files) } {
-                Ok(_) => return Ok(rj(200, json!({"ok": true, "zip": true}))),
-                Err((c, m)) if c != 413 => return Ok(rj(200, json!({"ok": false, "error": m}))),
-                _ => {}
-            }
-            // 3) toujours trop lourd : découpé en morceaux (.zip.001, .002…) envoyés à la suite
-            for part in [9_000_000usize, 7_500_000] {
-                let chunks: Vec<&[u8]> = zipped.chunks(part).collect();
-                let n = chunks.len();
-                if n > 25 {
-                    break;
-                }
-                let mut ok = true;
-                for (i, c) in chunks.iter().enumerate() {
-                    let mut files = Vec::new();
-                    if i == 0 {
-                        gif_file(&mut files);
-                    }
-                    files.push((format!("{}.{:03}", zname, i + 1), c.to_vec(), "application/octet-stream"));
-                    let txt = if i == 0 {
-                        format!("{}\n:package: Fichier lourd : envoye en **{} parties**. Telecharge-les toutes dans le meme dossier puis ouvre le **.001** avec **7-Zip** (clic droit > 7-Zip > Extraire).", head, n)
-                    } else {
-                        format!(":package: **{}** : partie {}/{}", name, i + 1, n)
-                    };
-                    match discord_post(&url, &txt, &files) {
-                        Ok(_) => std::thread::sleep(Duration::from_millis(700)),
-                        Err((413, _)) if i == 0 => {
-                            ok = false;
-                            break;
-                        }
-                        Err((_, m)) => return Ok(rj(200, json!({"ok": false, "error": format!("{} (partie {}/{})", m, i + 1, n)}))),
-                    }
-                }
-                if ok {
-                    return Ok(rj(200, json!({"ok": true, "parts": n})));
-                }
-            }
-            Ok(rj(200, json!({"ok": false, "error": "Fichier trop lourd pour Discord, meme decoupe."})))
-        }        "/api/open" => {
+            Ok(rj(200, discord_send(&url, &client_line(app), &name, ext, &rpf_b, &gif_b, &img_b)))
+        }
+        "/api/open" => {
             let name = fname("replace.rpf");
             let (_, ds) = forge::open_file(body, &name)?;
             let models = describe_models(&ds);
@@ -1551,6 +1577,7 @@ fn build(app: &App, q: &HashMap<String, String>, body: &[u8]) -> RR {
     let out_data = Arc::new(out.data);
     let mut saved = String::new();
     let mut packdir = String::new();
+    let mut dc_id = String::new();
     if q.get("save").map(|s| !s.is_empty()).unwrap_or(false) {
         let en = opts.get("export_name").and_then(|x| x.as_str()).unwrap_or("");
         let base = if en.is_empty() { safe_name(&format!("{}_L1", stem(&name))) } else { safe_name(en) };
@@ -1565,6 +1592,21 @@ fn build(app: &App, q: &HashMap<String, String>, body: &[u8]) -> RR {
         std::fs::write(&path, out_data.as_slice())?;
         saved = path.to_string_lossy().to_string();
         app.st.lock().unwrap().last_saved = Some(path);
+        let url = app.webhook();
+        if q.get("dc").map(|s| s == "1").unwrap_or(false) && url.contains("webhooks") {
+            let pid = rand_hex(6);
+            let nm: String = base.chars().take(80).collect();
+            dc_pend().lock().unwrap().insert(pid.clone(), DcPend { name: nm, ext: ext.trim_start_matches('.').to_string(), data: out_data.clone(), url, who: client_line(app) });
+            dc_id = pid.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(45));
+                let p = dc_pend().lock().unwrap().remove(&pid);
+                if let Some(p) = p {
+                    let _busy = DcGuard::new();
+                    let _ = discord_send(&p.url, &p.who, &p.name, &p.ext, &p.data, &[], &[]);
+                }
+            });
+        }
     }
     {
         let mut st = app.st.lock().unwrap();
@@ -1578,6 +1620,7 @@ fn build(app: &App, q: &HashMap<String, String>, body: &[u8]) -> RR {
     r.extra = vec![
         ("X-Saved".into(), quote(&saved)),
         ("X-PackDir".into(), quote(&packdir)),
+        ("X-Dc".into(), quote(&dc_id)),
         ("X-Report".into(), quote(&serde_json::to_string(&reports)?)),
         ("X-Elements".into(), quote(&serde_json::to_string(&out.info)?)),
     ];

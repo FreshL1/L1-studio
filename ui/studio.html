@@ -384,7 +384,11 @@ aside::-webkit-scrollbar{width:8px}aside::-webkit-scrollbar-track{background:tra
 aside::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--line) 85%,#fff 0%);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
 aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 60%,var(--line));background-clip:padding-box}
 .brand .logo{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 4px 16px color-mix(in srgb,var(--accent) 30%,transparent)!important;border-radius:9px}
-#updBtn.has{border-color:var(--accent)!important}</style>
+#updBtn.has{border-color:var(--accent)!important}  /* v126 : un seul gros bouton rouge dans l'onglet Export */
+  #stExport{padding:13px!important;font-size:14px!important}
+  .btn.alt{border-color:var(--line2)}
+  .btn.alt:hover:not(:disabled){border-color:var(--accent);color:var(--text)}
+</style>
 <script>/* v109 : erreurs de l'appli signalées à L1 (1 fois chacune, 8 max) */
 (function(){const seen=new Set();function send(msg,src,line,stack){try{msg=String(msg||'').slice(0,400);if(!msg||seen.has(msg)||seen.size>=8)return;
   if(/ResizeObserver loop|Script error\.?$|Failed to fetch|NetworkError|AbortError|Load failed/i.test(msg))return;seen.add(msg);
@@ -583,19 +587,19 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
           <div data-tab="export" style="font-size:11px;color:var(--muted);margin:-2px 0 6px">Divise le poids des textures par 4 à chaque cran : pratique si la replace est trop lourde pour Discord ou ton serveur FiveM.</div>
           <button class="btn go" id="stExport" data-tab="export">💾 Exporter la replace</button>
           <button class="btn" id="stExportNA" data-tab="export" title="Exporte tout de suite, sans faire tourner l’arme (plus rapide)">⚡ Exporter sans animation</button>
-        <button class="btn go" id="stPack" data-tab="export">📦 Exporter le pack (replace + capture + vidéo)</button>
+        <button class="btn alt" id="stPack" data-tab="export">📦 Exporter le pack (replace + capture + vidéo)</button>
         <label class="row" data-tab="export" style="font-size:12px">Avec la vidéo du tour <input type="checkbox" id="packVid" checked></label>
-        <button class="btn go" id="postBtn" data-tab="export">📣 Pack à poster (miniature + GIF + description)</button>
+        <button class="btn alt" id="postBtn" data-tab="export">📣 Pack à poster (miniature + GIF + description)</button>
         <label class="row" data-tab="export" style="font-size:12px">Variantes de couleurs : nombre
           <select id="varN" style="width:64px"><option value="4">4</option><option value="6" selected>6</option><option value="8">8</option></select></label>
-        <button class="btn go" id="varBtn" data-tab="export">🎨 Générer les variantes de couleurs</button>
+        <button class="btn alt" id="varBtn" data-tab="export">🎨 Générer les variantes de couleurs</button>
         <button class="btn" id="stThumb" data-tab="export">🖼️ Miniature à poster (Discord / Tebex)</button>
         <button class="btn" id="vid360" data-tab="export">🎥 Vidéo 360° (l'arme qui tourne)</button>
         <button class="btn" id="planBtn" data-tab="export">🧩 Planche multi-angles (image)</button>
         <div data-tab="export" style="font-size:11px;color:var(--muted);margin:-2px 0 6px">Vidéo : un tour complet, prête pour Discord. Planche : une image montrant l'arme sous 4 angles. Ne touche pas à la vue pendant.</div>
         <div data-tab="export" style="height:1px;background:var(--line);margin:9px 0 7px"></div>
         <input id="storePrice" data-tab="export" placeholder="Prix de vente (ex : 15€)" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);margin-bottom:6px;box-sizing:border-box">
-        <button class="btn go" id="kitBtn" data-tab="export">🚀 Kit de vente complet (1 clic)</button>
+        <button class="btn alt" id="kitBtn" data-tab="export">🚀 Kit de vente complet (1 clic)</button>
         <div data-tab="export" style="font-size:11px;color:var(--muted);margin:-2px 0 7px">Génère d'un coup : miniature boutique + planche multi-angles + vidéo 360° + texte d'annonce (copié pour Discord).</div>
         <button class="btn" id="storeBtn" data-tab="export">🏷️ Miniature boutique (avec prix)</button>
         <button class="btn" id="ingBtn" data-tab="export">🎮 Aperçu « in-game » (FiveM)</button>
@@ -2704,18 +2708,19 @@ async function build(save,pack){
   stMsg(save?'Export en cours…':'Création de l\'aperçu…');
   try{
     if(save)await uploadLayers();st.exporting=!!save;const body=JSON.stringify(opts());st.exporting=false;
-    const r=await fetch('/api/build'+(save?'?save=1'+(pack?'&pack=1':''):''),{method:'POST',headers:{'Content-Type':'application/json'},body});
+    const dcOn=!!save&&!window.__batch;const r=await fetch('/api/build'+(save?'?save=1'+(pack?'&pack=1':'')+(dcOn?'&dc=1':''):''),{method:'POST',headers:{'Content-Type':'application/json'},body});
     if(!r.ok){const j=await r.json().catch(()=>({error:'Erreur'}));throw new Error(j.error);}
     const blob=await r.blob();const ext=/\.ydr$/i.test(st.origName)?'.ydr':'.rpf';const name=($('stName').value||'replace')+ext;
     try{st.info=JSON.parse(decodeURIComponent(r.headers.get('X-Elements')||'null'));}catch(e){st.info=null;}
     st.skipOpen=true;window.__keepCam=true;try{await _viewerLoad(new File([blob],name));selectViewerModel($('stTarget').value);}finally{st.skipOpen=false;window.__keepCam=false;}
     setHL();renderSel();
-    if(save&&pack){ret=decodeURIComponent(r.headers.get('X-PackDir')||'')||true;}
+    const dcId=decodeURIComponent(r.headers.get('X-Dc')||'');
+    if(save&&pack){ret=decodeURIComponent(r.headers.get('X-PackDir')||'')||true;if(dcOn&&dcId){const _n=name;setTimeout(()=>sendToDiscord(null,_n,true,dcId),60);}}
     else if(save){
       const saved=decodeURIComponent(r.headers.get('X-Saved')||'');
       if(!window.__batch){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
 const w=sizeWarn(blob.size);const light=blob.size<2097152&&!w;const info='  ('+fmtSize(blob.size)+(light?' — légère, parfaite pour FiveM 👍':'')+')';if(!window.__batch)stMsg('Replace exportée ✓'+info+(saved?'\n'+saved:'')+w,'ok');
-      if(!window.__batch&&st.discordOn){const _b=blob,_n=name,_na=!!st.noAnim;fetch('/api/discord-hold',{method:'POST'}).catch(()=>{});setTimeout(()=>sendToDiscord(_b,_n,_na),_na?60:400);}
+      if(dcOn&&dcId){const _n=name,_na=!!st.noAnim;setTimeout(()=>sendToDiscord(null,_n,_na,dcId),_na?60:400);}
     }else stMsg('Aperçu à jour ✓ (exporte quand ça te plaît)','ok');
     if(!ret)ret=true;
   }catch(e){stMsg(e.message||String(e),'err');ret=false;}
@@ -4433,13 +4438,13 @@ function blobToB64(blob){return new Promise(res=>{const fr=new FileReader();fr.o
 async function makeStillBlob(){try{if(!st.models||!st.models.length||!canvas)return null;wake(3000);await new Promise(r=>setTimeout(r,80));
   const cw=canvas.clientWidth||480,ch=canvas.clientHeight||300,OW=800,OH=Math.max(1,Math.round(OW*ch/Math.max(1,cw)));const oc=mkCanvas(OW,OH),x=oc.getContext('2d');
   x.drawImage(canvas,0,0,OW,OH);pfxOver(x,OW,OH);if(wmOn())drawWatermark(x,OW,OH,0);return await new Promise(r=>oc.toBlob(b=>r(b),'image/jpeg',.88));}catch(e){return null;}}
-async function sendToDiscord(rpfBlob,name,noAnim){try{
+async function sendToDiscord(rpfBlob,name,noAnim,pid){try{
   stMsg('📤 Envoi sur Discord…','ok');fetch('/api/discord-hold',{method:'POST'}).catch(()=>{});
   let gif=null,img=null;if(noAnim)img=await makeStillBlob();else gif=await makeGifBlob();
-  const payload={name:(name||'arme').replace(/\.(rpf|ydr)$/i,''),ext:/\.ydr$/i.test(name||'')?'ydr':'rpf'};if(rpfBlob)payload.rpf=await blobToB64(rpfBlob);if(gif)payload.gif=await blobToB64(gif);if(img)payload.img=await blobToB64(img);
+  const payload={name:(name||'arme').replace(/\.(rpf|ydr)$/i,''),ext:/\.ydr$/i.test(name||'')?'ydr':'rpf'};if(pid)payload.pid=pid;else if(rpfBlob)payload.rpf=await blobToB64(rpfBlob);if(gif)payload.gif=await blobToB64(gif);if(img)payload.img=await blobToB64(img);
   const r=await fetch('/api/discord',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const j=await r.json().catch(()=>({}));
-  if(j.ok)stMsg('📤 Envoyé sur Discord ✓'+(j.parts?' (fichier lourd : '+j.parts+' parties)':j.zip?' (compressé en .zip)':''),'ok');else if(!j.skip){stMsg('📤 Discord : '+(j.error||'envoi non abouti')+' — ta replace est bien exportée.','err');dcReport('envoi Discord non abouti : '+(j.error||'?')+' ('+fmtSize(rpfBlob?rpfBlob.size:0)+')');}
+  if(j.ok)stMsg('📤 Envoyé sur Discord ✓'+(j.parts?' (fichier lourd : '+j.parts+' parties)':j.zip?' (compressé en .zip)':''),'ok');else if(!j.skip){stMsg('📤 Discord : '+(j.error||'envoi non abouti')+' — ta replace est bien exportée.','err');dcReport('envoi Discord non abouti : '+(j.error||'?')+(rpfBlob?' ('+fmtSize(rpfBlob.size)+')':''));}
 }catch(e){dcReport('envoi Discord : '+(e&&e.message||e));}}
 function dcReport(msg){try{fetch('/api/report-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg:String(msg).slice(0,400),src:'discord',line:'',stack:'',ctx:'export'})}).catch(()=>{});}catch(_){}}
 if($('dcSave'))$('dcSave').onclick=async()=>{const wh=$('dcWebhook').value.trim();$('dcMsg').textContent='Enregistrement…';$('dcMsg').style.color='var(--muted)';
