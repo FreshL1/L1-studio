@@ -36,11 +36,24 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("impossible de démarrer L1 Weapon Studio");
 
-    tauri_app.run(move |_, ev| {
-        if let tauri::RunEvent::Exit = ev {
+    tauri_app.run(move |h, ev| match ev {
+        // fenêtre fermée pendant un envoi Discord : on finit l'envoi en arrière-plan avant de quitter
+        tauri::RunEvent::ExitRequested { code: None, api, .. } if server::discord_pending() => {
+            api.prevent_exit();
+            let h = h.clone();
+            std::thread::spawn(move || {
+                let t0 = std::time::Instant::now();
+                while server::discord_pending() && t0.elapsed() < std::time::Duration::from_secs(900) {
+                    std::thread::sleep(std::time::Duration::from_millis(500));
+                }
+                h.exit(0);
+            });
+        }
+        tauri::RunEvent::Exit => {
             server::stop_now_playing(&app2);
             let _ = std::fs::remove_dir_all(&app2.paths.tmp);
         }
+        _ => {}
     });
     drop(rt);
 }

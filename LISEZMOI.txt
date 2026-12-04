@@ -1,5 +1,14 @@
-L1 WEAPON STUDIO — VERSION 123 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 124 · EDITION PRO
 =============================================
+
+NOUVEAU EN VERSION 124 (export plus fiable)
+  - Nouveau bouton « ⚡ Exporter sans animation » : l'export part tout de suite,
+    sans faire tourner l'arme (une image fixe accompagne la replace).
+  - Si tu fermes l'app juste après un export, l'envoi en cours se termine
+    quand même en arrière-plan avant que l'app se ferme.
+  - Grosses replaces : passage direct au .zip / aux parties quand le fichier
+    dépasse la limite, et nouvel essai automatique si la connexion coupe.
+  - Les replaces .ydr gardent leur extension.
 
 NOUVEAU EN VERSION 123 (confort)
   - Après une mise à jour automatique, l'app redémarre directement dans le studio

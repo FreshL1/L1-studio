@@ -581,6 +581,7 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
         <label class="row" data-tab="export" title="Réduit les textures de l'arme : fichier beaucoup plus léger (Discord, serveurs FiveM). La qualité est celle que le jeu affiche déjà de loin.">🪶 Alléger la replace <select id="stMaxTex" style="width:170px"><option value="0">Non (taille d'origine)</option><option value="2048">Un peu (max 2048 px)</option><option value="1024">Oui (max 1024 px)</option><option value="512">Beaucoup (max 512 px)</option></select></label>
           <div data-tab="export" style="font-size:11px;color:var(--muted);margin:-2px 0 6px">Divise le poids des textures par 4 à chaque cran : pratique si la replace est trop lourde pour Discord ou ton serveur FiveM.</div>
           <button class="btn go" id="stExport" data-tab="export">💾 Exporter la replace</button>
+          <button class="btn" id="stExportNA" data-tab="export" title="Exporte tout de suite, sans faire tourner l’arme (plus rapide)">⚡ Exporter sans animation</button>
         <button class="btn go" id="stPack" data-tab="export">📦 Exporter le pack (replace + capture + vidéo)</button>
         <label class="row" data-tab="export" style="font-size:12px">Avec la vidéo du tour <input type="checkbox" id="packVid" checked></label>
         <button class="btn go" id="postBtn" data-tab="export">📣 Pack à poster (miniature + GIF + description)</button>
@@ -2697,7 +2698,7 @@ function sizeWarn(bytes){const warns=[];const mb=bytes/1048576,age=+(($('skAge')
   if(npot)warns.push('une texture n\'est pas en puissance de 2 (ex. 1536 px) : ça passe souvent mais 2048/1024/512 px est plus sûr en jeu.');
   return warns.length?'\n⚠️ '+warns.join('\n⚠️ '):'';}
 async function build(save,pack){
-  if(st.busy)return false;let ret=false;st.busy=true;$('stPreview').disabled=$('stExport').disabled=true;$('busy').classList.add('on');
+  if(st.busy)return false;let ret=false;st.busy=true;$('stPreview').disabled=$('stExport').disabled=true;if($('stExportNA'))$('stExportNA').disabled=true;$('busy').classList.add('on');
   stMsg(save?'Export en cours…':'Création de l\'aperçu…');
   try{
     if(save)await uploadLayers();st.exporting=!!save;const body=JSON.stringify(opts());st.exporting=false;
@@ -2712,11 +2713,11 @@ async function build(save,pack){
       const saved=decodeURIComponent(r.headers.get('X-Saved')||'');
       if(!window.__batch){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
 const w=sizeWarn(blob.size);const light=blob.size<2097152&&!w;const info='  ('+fmtSize(blob.size)+(light?' — légère, parfaite pour FiveM 👍':'')+')';if(!window.__batch)stMsg('Replace exportée ✓'+info+(saved?'\n'+saved:'')+w,'ok');
-      if(!window.__batch&&st.discordOn){const _b=blob,_n=name;setTimeout(()=>sendToDiscord(_b,_n),400);}
+      if(!window.__batch&&st.discordOn){const _b=blob,_n=name,_na=!!st.noAnim;fetch('/api/discord-hold',{method:'POST'}).catch(()=>{});setTimeout(()=>sendToDiscord(_b,_n,_na),_na?60:400);}
     }else stMsg('Aperçu à jour ✓ (exporte quand ça te plaît)','ok');
     if(!ret)ret=true;
   }catch(e){stMsg(e.message||String(e),'err');ret=false;}
-  finally{st.busy=false;$('stPreview').disabled=$('stExport').disabled=false;$('busy').classList.remove('on');
+  finally{st.busy=false;$('stPreview').disabled=$('stExport').disabled=false;if($('stExportNA'))$('stExportNA').disabled=false;$('busy').classList.remove('on');
     if(st.pending){st.pending=false;build(false);}}
   return ret;
 }
@@ -2822,7 +2823,8 @@ $('fontFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
   for(const f of fs){try{const r=await fetch('/api/font',{method:'POST',headers:{'X-Filename':encodeURIComponent(f.name)},body:await f.arrayBuffer()});const j=await r.json();if(!r.ok)throw new Error(j.error);last=j.name;}
     catch(err){stMsg(f.name+' : '+err.message,'err');}}
   if(last){await loadFonts(last);$('txOn').checked=true;stMsg('Police ajoutée ✓ Elle est gardée dans le dossier « fonts » pour la prochaine fois.','ok');autoPreview();}};
-$('stExport').onclick=()=>confirmExport();
+$('stExport').onclick=()=>{st.noAnim=false;confirmExport();};
+if($('stExportNA'))$('stExportNA').onclick=()=>{st.noAnim=true;confirmExport();};
 $('stFolder').onclick=()=>fetch('/api/open-exports');
 $('stPack').onclick=()=>exportPack();
 $('lookSave').onclick=()=>lookSave();loadLooks();
@@ -4417,13 +4419,19 @@ async function makeGifBlob(){
   }catch(e){cam.auto=a0;$('spin').checked=spin;return null;}
 }
 function blobToB64(blob){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(((fr.result||'')+'').split(',')[1]||'');fr.onerror=()=>res('');fr.readAsDataURL(blob);});}
-async function sendToDiscord(rpfBlob,name){try{
-  stMsg('📤 Envoi sur Discord…','ok');const gif=await makeGifBlob();
-  const payload={name:(name||'arme').replace(/\.rpf$/i,'')};if(rpfBlob)payload.rpf=await blobToB64(rpfBlob);if(gif)payload.gif=await blobToB64(gif);
+/* image fixe de l'arme (export sans animation) */
+async function makeStillBlob(){try{if(!st.models||!st.models.length||!canvas)return null;wake(3000);await new Promise(r=>setTimeout(r,80));
+  const cw=canvas.clientWidth||480,ch=canvas.clientHeight||300,OW=800,OH=Math.max(1,Math.round(OW*ch/Math.max(1,cw)));const oc=mkCanvas(OW,OH),x=oc.getContext('2d');
+  x.drawImage(canvas,0,0,OW,OH);pfxOver(x,OW,OH);if(wmOn())drawWatermark(x,OW,OH,0);return await new Promise(r=>oc.toBlob(b=>r(b),'image/jpeg',.88));}catch(e){return null;}}
+async function sendToDiscord(rpfBlob,name,noAnim){try{
+  stMsg('📤 Envoi sur Discord…','ok');fetch('/api/discord-hold',{method:'POST'}).catch(()=>{});
+  let gif=null,img=null;if(noAnim)img=await makeStillBlob();else gif=await makeGifBlob();
+  const payload={name:(name||'arme').replace(/\.(rpf|ydr)$/i,''),ext:/\.ydr$/i.test(name||'')?'ydr':'rpf'};if(rpfBlob)payload.rpf=await blobToB64(rpfBlob);if(gif)payload.gif=await blobToB64(gif);if(img)payload.img=await blobToB64(img);
   const r=await fetch('/api/discord',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const j=await r.json().catch(()=>({}));
-  if(j.ok)stMsg('📤 Envoyé sur Discord ✓'+(j.parts?' (fichier lourd : '+j.parts+' parties)':j.zip?' (compressé en .zip)':''),'ok');else if(!j.skip)stMsg('📤 Discord : '+(j.error||'envoi non abouti')+' — ta replace est bien exportée.','err');
-}catch(e){}}
+  if(j.ok)stMsg('📤 Envoyé sur Discord ✓'+(j.parts?' (fichier lourd : '+j.parts+' parties)':j.zip?' (compressé en .zip)':''),'ok');else if(!j.skip){stMsg('📤 Discord : '+(j.error||'envoi non abouti')+' — ta replace est bien exportée.','err');dcReport('envoi Discord non abouti : '+(j.error||'?')+' ('+fmtSize(rpfBlob?rpfBlob.size:0)+')');}
+}catch(e){dcReport('envoi Discord : '+(e&&e.message||e));}}
+function dcReport(msg){try{fetch('/api/report-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg:String(msg).slice(0,400),src:'discord',line:'',stack:'',ctx:'export'})}).catch(()=>{});}catch(_){}}
 if($('dcSave'))$('dcSave').onclick=async()=>{const wh=$('dcWebhook').value.trim();$('dcMsg').textContent='Enregistrement…';$('dcMsg').style.color='var(--muted)';
   try{const r=await fetch('/api/setcfg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({discord_webhook:wh})});const j=await r.json().catch(()=>({}));
     if(j.ok){st.discordOn=!!wh;$('dcMsg').textContent=wh?'✓ Enregistré. Les exports partiront sur ce Discord.':'Envoi Discord désactivé.';$('dcMsg').style.color=wh?'#6ad66a':'var(--muted)';}
@@ -5269,6 +5277,7 @@ const I18N_FRAG=[
 ['). Si elle a l\'air mélangée, c\'est qu\'elle est faite pour un autre personnage que ton ped.','). If it looks scrambled, it is made for a different character than your ped.','). Si se ve mezclada, es que está hecha para otro personaje distinto a tu ped.','). Se parecer embaralhada, é porque foi feita para outro personagem, não o seu ped.'],
 ['image(s) très grande(s) (','very large image(s) (','imagen(es) muy grande(s) (','imagem(ns) muito grande(s) ('],['s, ne touche pas à la vue)','s, do not touch the view)','s, no toques la vista)','s, não mexa na visualização)'],[' pixels · texture «',' pixels · texture «',' píxeles · textura «',' pixels · textura «']];
 const I18N_X=[
+['⚡ Exporter sans animation','⚡ Export without animation','⚡ Exportar sin animación','⚡ Exportar sem animação'],['Exporte tout de suite, sans faire tourner l’arme (plus rapide)','Exports right away, without spinning the weapon (faster)','Exporta al instante, sin girar el arma (más rápido)','Exporta na hora, sem girar a arma (mais rápido)'],
 ['Chargement…','Loading…','Cargando…','Carregando…'],['Chargement du moteur 3D…','Loading the 3D engine…','Cargando el motor 3D…','Carregando o motor 3D…'],['Préparation des styles…','Preparing the styles…','Preparando los estilos…','Preparando os estilos…'],['Initialisation du studio…','Starting the studio…','Iniciando el estudio…','Iniciando o estúdio…'],['Prêt !','Ready!','¡Listo!','Pronto!'],['Weapon Studio','Weapon Studio','Weapon Studio','Weapon Studio'],
 ['Reflet lumineux qui balaie l\'arme (pub auto)','Light sweep across the weapon (car-ad style)','Reflejo de luz que recorre el arma (estilo anuncio de coches)','Reflexo de luz que percorre a arma (estilo comercial de carro)'],
 ['Un trait de lumière passe sur l\'arme toutes les quelques secondes, comme dans une pub de voiture (aussi quand l\'arme tourne toute seule)','A streak of light runs across the weapon every few seconds, like in a car ad (also when the weapon spins on its own)','Un destello de luz recorre el arma cada pocos segundos, como en un anuncio de coches (también cuando el arma gira sola)','Um feixe de luz passa pela arma a cada poucos segundos, como num comercial de carro (também quando a arma gira sozinha)'],

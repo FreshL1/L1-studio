@@ -405,6 +405,32 @@ fn bug(app: &App, path: &str, msg: &str) -> Resp {
 
 /// Envoie un message + fichiers sur un webhook Discord. Err((code HTTP, message)).
 /// Réessaie tout seul si Discord demande d'attendre (429).
+/* v124 : envois Discord en cours -> la fermeture de la fenêtre attend qu'ils soient finis */
+static DC_BUSY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static DC_HOLD: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+fn now_secs() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+/// vrai tant qu'un envoi Discord est en cours (ou annoncé par l'interface il y a moins de 90 s)
+pub fn discord_pending() -> bool {
+    use std::sync::atomic::Ordering::SeqCst;
+    DC_BUSY.load(SeqCst) > 0 || now_secs() < DC_HOLD.load(SeqCst)
+}
+struct DcGuard;
+impl DcGuard {
+    fn new() -> DcGuard {
+        DC_BUSY.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        DC_HOLD.store(0, std::sync::atomic::Ordering::SeqCst);
+        DcGuard
+    }
+}
+impl Drop for DcGuard {
+    fn drop(&mut self) {
+        DC_BUSY.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+/// au-delà, Discord (serveur non boosté) refuse : on passe directement au .zip / aux parties
+const DC_LIMIT: usize = 9_800_000;
 fn discord_post(url: &str, content: &str, files: &[(String, Vec<u8>, &str)]) -> Result<(), (u16, String)> {
     let bnd = format!("----L1D{}", rand_hex(8));
     let mut data = format!("--{}\r\nContent-Disposition: form-data; name=\"content\"\r\n\r\n{}\r\n", bnd, content).into_bytes();
@@ -414,7 +440,9 @@ fn discord_post(url: &str, content: &str, files: &[(String, Vec<u8>, &str)]) -> 
         data.extend_from_slice(b"\r\n");
     }
     data.extend_from_slice(format!("--{}--\r\n", bnd).as_bytes());
+    let mut last_net = false;
     for _ in 0..4 {
+        last_net = false;
         let res = ureq::post(url)
             .set("Content-Type", &format!("multipart/form-data; boundary={}", bnd))
             .set("User-Agent", "L1WeaponStudio")
@@ -428,8 +456,18 @@ fn discord_post(url: &str, content: &str, files: &[(String, Vec<u8>, &str)]) -> 
             }
             Err(ureq::Error::Status(413, _)) => return Err((413, "Fichier trop lourd pour Discord.".into())),
             Err(ureq::Error::Status(c, _)) => return Err((c, format!("Discord a refuse l'envoi ({}).", c))),
-            Err(_) => return Err((0, "Pas de connexion a Discord.".into())),
+            Err(_) => {
+                // gros fichier : Discord coupe souvent la connexion au lieu de répondre 413
+                if data.len() > DC_LIMIT {
+                    return Err((413, "Fichier trop lourd pour Discord.".into()));
+                }
+                last_net = true;
+                std::thread::sleep(Duration::from_secs(3));
+            }
         }
+    }
+    if last_net {
+        return Err((0, "Pas de connexion a Discord.".into()));
     }
     Err((429, "Discord est surcharge, reessaie dans un instant.".into()))
 }
@@ -1010,7 +1048,12 @@ fn post(app: &App, p: &str, q: &HashMap<String, String>, h: &HeaderMap, body: &[
             let ok = if upd.is_empty() { true } else { app.save_cfg(upd) };
             Ok(rj(200, json!({"ok": ok})))
         }
+        "/api/discord-hold" => {
+            DC_HOLD.store(now_secs() + 90, std::sync::atomic::Ordering::SeqCst);
+            Ok(rj(200, json!({"ok": true})))
+        }
         "/api/discord" => {
+            let _busy = DcGuard::new();
             let url = app.webhook();
             if url.is_empty() || !url.contains("webhooks") {
                 return Ok(rj(200, json!({"skip": true})));
@@ -1033,23 +1076,30 @@ fn post(app: &App, p: &str, q: &HashMap<String, String>, h: &HeaderMap, body: &[
                     _ => Ok(vec![]),
                 }
             };
-            let (rpf_b, gif_b) = match (dec("rpf"), dec("gif")) {
-                (Ok(a), Ok(b)) => (a, b),
+            let ext = match j.get("ext").and_then(|x| x.as_str()) {
+                Some("ydr") => "ydr",
+                _ => "rpf",
+            };
+            let (rpf_b, gif_b, img_b) = match (dec("rpf"), dec("gif"), dec("img")) {
+                (Ok(a), Ok(b), Ok(c)) => (a, b, c),
                 _ => return Ok(rj(200, json!({"ok": false, "error": "donnees illisibles"}))),
             };
             let head = format!(":gun: Nouvelle replace creee avec **L1 Weapon Studio** : **{}**\n{}", name, client_line(app));
             let gif_file = |v: &mut Vec<(String, Vec<u8>, &'static str)>| {
                 if !gif_b.is_empty() {
                     v.push((format!("{}.gif", safe), gif_b.clone(), "image/gif"));
+                } else if !img_b.is_empty() {
+                    v.push((format!("{}.jpg", safe), img_b.clone(), "image/jpeg"));
                 }
             };
             // 1) tout d'un coup (marche sur les serveurs boostés, ou si la replace est petite)
             let mut files = Vec::new();
             gif_file(&mut files);
             if !rpf_b.is_empty() {
-                files.push((format!("{}.rpf", safe), rpf_b.clone(), "application/octet-stream"));
+                files.push((format!("{}.{}", safe, ext), rpf_b.clone(), "application/octet-stream"));
             }
-            let first = discord_post(&url, &head, &files);
+            let total: usize = files.iter().map(|f| f.1.len()).sum();
+            let first = if total > DC_LIMIT && !rpf_b.is_empty() { Err((413, String::new())) } else { discord_post(&url, &head, &files) };
             if first.is_ok() || rpf_b.is_empty() {
                 return Ok(rj(200, match first {
                     Ok(_) => json!({"ok": true}),
@@ -1065,7 +1115,7 @@ fn post(app: &App, p: &str, q: &HashMap<String, String>, h: &HeaderMap, body: &[
                 {
                     let mut z = zip::ZipWriter::new(&mut cur);
                     let o = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated).compression_level(Some(9));
-                    z.start_file(format!("{}.rpf", safe), o)?;
+                    z.start_file(format!("{}.{}", safe, ext), o)?;
                     z.write_all(&rpf_b)?;
                     z.finish()?;
                 }
@@ -1075,7 +1125,8 @@ fn post(app: &App, p: &str, q: &HashMap<String, String>, h: &HeaderMap, body: &[
             let mut files = Vec::new();
             gif_file(&mut files);
             files.push((zname.clone(), zipped.clone(), "application/zip"));
-            match discord_post(&url, &head, &files) {
+            let ztotal: usize = files.iter().map(|f| f.1.len()).sum();
+            match if ztotal > DC_LIMIT { Err((413, String::new())) } else { discord_post(&url, &head, &files) } {
                 Ok(_) => return Ok(rj(200, json!({"ok": true, "zip": true}))),
                 Err((c, m)) if c != 413 => return Ok(rj(200, json!({"ok": false, "error": m}))),
                 _ => {}
