@@ -475,6 +475,11 @@ fn spike(ob: &Value) -> Option<Mesh> {
     let len = (num(ob, "len", 14.0) / 1000.0).clamp(0.001, 0.3);
     let rb = (num(ob, "width", 4.0) / 2000.0).clamp(0.0003, 0.05);
     let kind = txt(ob, "style", "pic");
+    // rotation autour de la normale (degrés) : oriente la courbe des cornes et les arêtes de la pyramide
+    let tw = num(ob, "twist", 0.0).to_radians();
+    if kind == "pyramide" || kind == "rivet" {
+        return turned(at, dir, len, rb, kind, tw);
+    }
     let curve = match kind {
         "pic" => 0.0,
         _ => (num(ob, "curve", 40.0) / 100.0).clamp(0.0, 1.5),
@@ -482,7 +487,7 @@ fn spike(ob: &Value) -> Option<Mesh> {
     let rb = if kind == "epine" { rb * 0.6 } else { rb };
     let b0 = [-1.0, 0.0, 0.0];
     let b0 = if dot(dir, b0).abs() > 0.9 { [0.0, 0.0, 1.0] } else { b0 };
-    let bend = nz(sub(b0, scale(dir, dot(b0, dir))));
+    let bend = rot_axis(nz(sub(b0, scale(dir, dot(b0, dir)))), dir, tw);
     let ns = if curve > 0.0 { 16 } else { 6 };
     let start = sub(at, scale(dir, len * 0.06));
     let mut p = vec![];
@@ -509,6 +514,71 @@ fn spike(ob: &Value) -> Option<Mesh> {
         m.vert(q, scale(dir, -1.0));
     }
     m.cap(b, sides, p[0], scale(dir, -1.0));
+    Some(m)
+}
+
+fn rot_axis(v: V3, k: V3, a: f64) -> V3 {
+    let (c, s) = (a.cos(), a.sin());
+    add(add(scale(v, c), scale(cross(k, v), s)), scale(k, dot(k, v) * (1.0 - c)))
+}
+
+/// pics « tournés » : pyramide (4 faces plates) et rivet-pic (socle + pointe)
+fn turned(at: V3, dir: V3, len: f64, rb: f64, kind: &str, tw: f64) -> Option<Mesh> {
+    let b0 = if dir[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
+    let x = rot_axis(nz(sub(b0, scale(dir, dot(b0, dir)))), dir, tw);
+    let z = cross(x, dir);
+    let base = sub(at, scale(dir, len * 0.06));
+    let loc = |r: f64, h: f64, a: f64| add(base, add(scale(dir, h), add(scale(x, r * a.cos()), scale(z, r * a.sin()))));
+    let mut m = Mesh::new();
+    m.pivot = at;
+    let down = scale(dir, -1.0);
+    if kind == "pyramide" {
+        let c: Vec<V3> = (0..4).map(|k| loc(rb * 1.2, 0.0, PI / 4.0 + k as f64 * PI / 2.0)).collect();
+        let top = add(base, scale(dir, len));
+        for k in 0..4 {
+            let (a, b) = (c[k], c[(k + 1) % 4]);
+            let mut n = nz(cross(sub(b, a), sub(top, a)));
+            if dot(n, sub(add(a, b), scale(base, 2.0))) < 0.0 {
+                n = scale(n, -1.0);
+            }
+            let (i, j, t) = (m.vert(a, n), m.vert(b, n), m.vert(top, n));
+            m.tri(i, j, t);
+        }
+        let q: Vec<usize> = c.iter().map(|&p| m.vert(p, down)).collect();
+        m.tri(q[0], q[1], q[2]);
+        m.tri(q[0], q[2], q[3]);
+        return Some(m);
+    }
+    // rivet-pic : profil (rayon, hauteur), arêtes vives entre chaque tronçon
+    let prof = [(rb, 0.0), (rb, len * 0.22), (rb * 0.82, len * 0.3), (rb * 0.06, len * 0.97), (0.0, len)];
+    let sides = 20;
+    for w in prof.windows(2) {
+        let ((r0, y0), (r1, y1)) = (w[0], w[1]);
+        let (nr, ny) = (y1 - y0, -(r1 - r0));
+        let l = (nr * nr + ny * ny).sqrt().max(1e-12);
+        let b = m.v.len();
+        for j in 0..sides {
+            let a = j as f64 / sides as f64 * 2.0 * PI;
+            let n = nz(add(scale(dir, ny / l), add(scale(x, nr / l * a.cos()), scale(z, nr / l * a.sin()))));
+            m.vert(loc(r0, y0, a), n);
+            m.vert(loc(r1, y1, a), n);
+        }
+        for j in 0..sides {
+            let (a, c) = (b + j * 2, b + ((j + 1) % sides) * 2);
+            if r0 > 0.0 {
+                m.tri(a, c, a + 1);
+            }
+            if r1 > 0.0 {
+                m.tri(c, c + 1, a + 1);
+            }
+        }
+    }
+    let b = m.v.len();
+    for j in 0..sides {
+        let a = j as f64 / sides as f64 * 2.0 * PI;
+        m.vert(loc(rb, 0.0, a), down);
+    }
+    m.cap(b, sides, base, down);
     Some(m)
 }
 

@@ -1,5 +1,14 @@
-L1 WEAPON STUDIO — VERSION 133 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 134 · EDITION PRO
 ============================================
+
+NOUVEAU EN VERSION 134 (chaînes & pics, suite)
+- Chaîne point par point : après « Dessiner la chaîne », clique des points
+  un par un. Entrée ou double-clic = terminer, Retour arrière = enlever le
+  dernier point, Échap = annuler. Le tracé à main levée marche toujours.
+- 2 nouveaux pics : Pyramide (4 faces plates) et Rivet-pic (socle + pointe).
+- Réglage « Rotation » pour orienter les cornes, épines et pyramides.
+- Matières rapides : Chrome, Or, Noir (ou ta propre couleur).
+- Bouton « Dupliquer » sur une chaîne ou un pic sélectionné.
 
 NOUVEAU EN VERSION 133 (chaînes dessinées & pics)
 - Onglet Images > « Chaînes & pics » : dessine une chaîne à la souris, sur
