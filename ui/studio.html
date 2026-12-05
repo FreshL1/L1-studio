@@ -3523,7 +3523,7 @@ function img3dPng(d){const im=d.img;if(!im||!im.w)return null;const k=Math.min(1
   const c2=document.createElement('canvas');c2.width=w;c2.height=h;const g=c2.getContext('2d');g.imageSmoothingQuality='high';if(d.flip){g.translate(w,0);g.scale(-1,1);}g.drawImage(c,0,0,w,h);return c2.toDataURL('image/png');}
 async function img3dFromDecal(d){if(!scene||!d.c||!d.n){stMsg('Pose d’abord l’image sur l’arme.','err');return;}
   const png=img3dPng(d);if(!png){stMsg('Image introuvable.','err');return;}histMarkSafe();
-  st.objects.push({shape:'@img3d',name:'Image 3D : '+(d.label||'image'),png,at:toGta(d.c).map(v=>+v.toFixed(5)),dir:toGta(d.n).map(v=>+v.toFixed(4)),width:Math.max(5,Math.min(300,Math.round(d.size*1000))),depth:3,relief:40,twist:-(d.rot||0),keepcol:true,color:'#d8dce2',finish:'brillant',neon:false,glow:12,size:1,rot:[0,0,0],move:[0,0,0]});
+  st.objects.push({shape:'@img3d',name:'Image 3D : '+(d.label||'image'),png,at:toGta(d.c).map(v=>+v.toFixed(5)),dir:toGta(d.n).map(v=>+v.toFixed(4)),width:Math.max(5,Math.min(300,Math.round(d.size*1000))),depth:3,edge:'rond',relief:40,twist:-(d.rot||0),keepcol:true,color:'#d8dce2',finish:'brillant',neon:false,glow:12,size:1,rot:[0,0,0],move:[0,0,0]});
   const idx=st.objects.length-1;removeDecal(d);renderObjects();await drwRebuild();st.sel={kind:'el',tag:'objet_'+idx};setHL();renderSel();
   stMsg('Image transformée en vraie pièce 3D ✓ Règle son épaisseur à droite (Ctrl+Z pour revenir à l’image plate).','ok');}
 async function uploadLayers(){
@@ -3807,9 +3807,9 @@ function drwRows(ob,row,box){const rng=(lb,k,mn,mx,stp,u)=>{const r=row(`${lb} <
     const c=row(`Fermée (boucle) <input type="checkbox" ${ob.closed?'checked':''}>`);c.querySelector('input').onchange=e=>{ob.closed=e.target.checked;autoPreview();};box.appendChild(c);
     note2(box,'Astuce : attrape les ronds bleus sur la chaîne pour corriger sa courbe.');
     if(!ob.closed){const b=document.createElement('button');b.className='btn';b.style.margin='2px 0 4px';b.textContent='🔗 Accrocher les bouts à l’arme';b.onclick=async()=>{histMarkSafe();chAnchor(ob);await drwRebuild();renderSel();stMsg('Bouts de la chaîne collés à l’arme ✓','ok');};box.appendChild(b);}}
-  else if(ob.shape==='@img3d'){rng('Largeur','width',5,300,1,' mm');rng('Épaisseur','depth',0.5,15,0.5,' mm');rng('Relief des détails','relief',0,100,5,' %');rng('Rotation','twist',-180,180,5,'°');
+  else if(ob.shape==='@img3d'){if(!ob.edge)ob.edge='rond';sel('Bord','edge',[['rond','Arrondi (doux)'],['biseau','Biseauté (badge frappé)'],['net','Net (bord droit)']]);rng('Largeur','width',5,300,1,' mm');rng('Épaisseur','depth',0.5,15,0.5,' mm');rng('Relief des détails','relief',0,100,5,' %');rng('Rotation','twist',-180,180,5,'°');
     const k=row(`Couleurs de l’image <input type="checkbox" ${ob.keepcol!==false?'checked':''}>`);k.querySelector('input').onchange=e=>{ob.keepcol=e.target.checked;autoPreview();renderSel();};box.appendChild(k);
-    note2(box,'Décoche « Couleurs de l’image » pour une pièce d’une seule couleur (or, chrome…) : choisis-la dans « Couleur » plus haut.');}
+    note2(box,'Astuce : tire le rond bleu au-dessus de la pièce pour régler son épaisseur. Décoche « Couleurs de l’image » pour une pièce d’une seule couleur (or, chrome…) : choisis-la dans « Couleur » plus haut.');}
   else{if(ob.twist==null)ob.twist=0;sel('Type','style',[['pic','Pic'],['corne','Corne'],['epine','Épine'],['pyramide','Pyramide'],['rivet','Rivet-pic']]);rng('Longueur','len',3,120,1,' mm');rng('Largeur','width',1,20,0.5,' mm');if(ob.style==='corne'||ob.style==='epine')rng('Courbure','curve',0,180,5,'°');
     note2(box,'Astuce : attrape le rond bleu au bout du pic et tire-le pour régler sa longueur'+(ob.style==='corne'||ob.style==='epine'?', sa courbure et son sens.':'.'));if(ob.style!=='pic'&&ob.style!=='rivet')rng('Rotation','twist',0,360,5,'°');}
   {const r=row(`✨ Néon <input type="checkbox" ${ob.neon?'checked':''}>`);r.querySelector('input').onchange=e=>{ob.neon=e.target.checked;if(ob.glow==null)ob.glow=12;autoPreview();renderSel();};box.appendChild(r);}
@@ -3826,16 +3826,16 @@ const pkMv=(M,v)=>[0,1,2].map(i=>M[i][0]*v[0]+M[i][1]*v[1]+M[i][2]*v[2]),pkMt=(M
 const pkRot=(v,k,a)=>{const c=Math.cos(a),s=Math.sin(a),kv=cross3(k,v),d=dot3(k,v);return v.map((x,i)=>x*c+kv[i]*s+k[i]*d*(1-c));};
 function pkFrame(ob){const d=norm3(ob.dir);let b0=[-1,0,0];const curved=ob.style==='corne'||ob.style==='epine';if(curved){if(Math.abs(dot3(d,b0))>0.9)b0=[0,0,1];}else{b0=Math.abs(d[2])<0.9?[0,0,1]:[1,0,0];}
   const b=pkRot(norm3(sub3(b0,d.map(x=>x*dot3(b0,d)))),d,(ob.twist||0)*Math.PI/180);return{d,b,b0:norm3(sub3(b0,d.map(x=>x*dot3(b0,d)))),curved};}
-function pkTipLocal(ob){const f=pkFrame(ob),L=ob.len/1000,th=f.curved?Math.min(200,Math.max(0,ob.curve==null?90:ob.curve))*Math.PI/180:0;
+function pkTipLocal(ob){if(ob.shape==='@img3d'){const d=norm3(ob.dir);return ob.at.map((v,i)=>v+d[i]*(ob.depth||3)/1000);}const f=pkFrame(ob),L=ob.len/1000,th=f.curved?Math.min(200,Math.max(0,ob.curve==null?90:ob.curve))*Math.PI/180:0;
   const st0=sub3(ob.at,f.d.map(x=>x*L*0.06));let fw=L,fb=0;if(th>1e-4){const rc=L/th;fw=rc*Math.sin(th);fb=rc*(1-Math.cos(th));}
   return st0.map((v,i)=>v+f.d[i]*fw+f.b[i]*fb);}
 function pkToWorld(ob,p){const M=pkM(ob.rot||[0,0,0]),sz=ob.size||1,mv=ob.move||[0,0,0];const q=pkMv(M,sub3(p,ob.at).map(x=>x*sz));return q.map((v,i)=>ob.at[i]+v+mv[i]);}
 function pkScreen(g){const {proj,view,model}=scene.mats;const p=[g[0],g[2],-g[1]];const c=mulV(mul4(proj,mul4(view,model)),[p[0],p[1],p[2],1]);if(c[3]<=0)return null;
   const rc=canvas.getBoundingClientRect();return[rc.left+(c[0]/c[3]+1)/2*rc.width,rc.top+(1-c[1]/c[3])/2*rc.height];}
-function pkSelObj(){const s=st.sel;if(!s||s.kind!=='el'||!s.tag||!s.tag.startsWith('objet_'))return null;const o=st.objects[+s.tag.split('_')[1]];return o&&o.shape==='@pic'?o:null;}
+function pkSelObj(){const s=st.sel;if(!s||s.kind!=='el'||!s.tag||!s.tag.startsWith('objet_'))return null;const o=st.objects[+s.tag.split('_')[1]];return o&&(o.shape==='@pic'||o.shape==='@img3d')?o:null;}
 function pkTick(){requestAnimationFrame(pkTick);const ob=scene&&scene.mats&&!DRW.mode?pkSelObj():null;
   if(!ob){if(PKH.el)PKH.el.style.display='none';return;}
-  if(!PKH.el){const e=document.createElement('div');e.id='pkHandle';e.title='Tire pour régler le pic';e.style.cssText='position:fixed;z-index:41;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#3aa0ff;border:2px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.5);cursor:grab;touch-action:none';
+  if(!PKH.el){const e=document.createElement('div');e.id='pkHandle';e.title='Tire pour régler (longueur du pic ou épaisseur de l’image 3D)';e.style.cssText='position:fixed;z-index:41;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#3aa0ff;border:2px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.5);cursor:grab;touch-action:none';
     document.body.appendChild(e);PKH.el=e;e.addEventListener('pointerdown',pkDown);}
   const sp=PKH.drag?PKH.drag.scr:pkScreen(pkToWorld(ob,pkTipLocal(ob)));if(!sp){PKH.el.style.display='none';return;}
   PKH.el.style.display='';PKH.el.style.left=sp[0]+'px';PKH.el.style.top=sp[1]+'px';}
@@ -3845,9 +3845,10 @@ function histMarkSafe(){try{histMark();}catch(_){}}
 function pkMove(e){const D=PKH.drag;if(!D)return;D.scr=[e.clientX,e.clientY];const ob=D.ob,f=pkFrame(ob);
   const r=drwRay(e.clientX,e.clientY);const M=pkM(ob.rot||[0,0,0]),sz=ob.size||1,mv=ob.move||[0,0,0];
   const toL=g=>pkMt(M,sub3(sub3(g,mv),ob.at)).map((v,i)=>ob.at[i]+v/sz);const o=toL(toGta(r.o)),o2=toL(toGta(r.o.map((v,i)=>v+r.d[i]))),rd=norm3(sub3(o2,o));
-  const L0=ob.len/1000,st0=sub3(ob.at,f.d.map(x=>x*L0*0.06));let n=sub3(rd,f.d.map(x=>x*dot3(rd,f.d)));if(Math.hypot(...n)<1e-6)n=f.b;n=norm3(n);
+  const im3=ob.shape==='@img3d';const L0=(ob.len||0)/1000,st0=im3?ob.at:sub3(ob.at,f.d.map(x=>x*L0*0.06));let n=sub3(rd,f.d.map(x=>x*dot3(rd,f.d)));if(Math.hypot(...n)<1e-6)n=f.b;n=norm3(n);
   const den=dot3(rd,n);if(Math.abs(den)<1e-6)return;const t=dot3(sub3(st0,o),n)/den;const q=o.map((v,i)=>v+rd[i]*t);const v=sub3(q,st0);const h=dot3(v,f.d);
-  if(f.curved){const sv=sub3(v,f.d.map(x=>x*h)),sl=Math.hypot(...sv),c=Math.hypot(...v);let th=2*Math.atan2(sl,h);th=Math.min(th,Math.PI);const L=th<1e-3?c:c*th/(2*Math.sin(th/2));
+  if(im3)ob.depth=Math.round(Math.min(15,Math.max(0.5,h*1000))*2)/2;
+  else if(f.curved){const sv=sub3(v,f.d.map(x=>x*h)),sl=Math.hypot(...sv),c=Math.hypot(...v);let th=2*Math.atan2(sl,h);th=Math.min(th,Math.PI);const L=th<1e-3?c:c*th/(2*Math.sin(th/2));
     ob.len=Math.round(Math.min(120,Math.max(3,L*1000)));ob.curve=Math.round(th*180/Math.PI/5)*5;
     if(sl>1e-6){const sn=sv.map(x=>x/sl);let tw=Math.atan2(dot3(cross3(f.b0,sn),f.d),dot3(f.b0,sn))*180/Math.PI;ob.twist=Math.round(((tw%360)+360)%360/5)*5%360;}}
   else ob.len=Math.round(Math.min(120,Math.max(3,h*1000)));
@@ -5619,6 +5620,7 @@ const I18N_FRAG=[
 ['). Si elle a l\'air mélangée, c\'est qu\'elle est faite pour un autre personnage que ton ped.','). If it looks scrambled, it is made for a different character than your ped.','). Si se ve mezclada, es que está hecha para otro personaje distinto a tu ped.','). Se parecer embaralhada, é porque foi feita para outro personagem, não o seu ped.'],
 ['image(s) très grande(s) (','very large image(s) (','imagen(es) muy grande(s) (','imagem(ns) muito grande(s) ('],['s, ne touche pas à la vue)','s, do not touch the view)','s, no toques la vista)','s, não mexa na visualização)'],[' pixels · texture «',' pixels · texture «',' píxeles · textura «',' pixels · textura «']];
 const I18N_X=[
+['Bord','Edge','Borde','Borda'],['Arrondi (doux)','Rounded (soft)','Redondeado (suave)','Arredondada (suave)'],['Biseauté (badge frappé)','Bevelled (stamped badge)','Biselado (insignia acuñada)','Chanfrada (distintivo cunhado)'],['Net (bord droit)','Sharp (straight edge)','Neto (borde recto)','Nítida (borda reta)'],['Relief des détails','Detail relief','Relieve de detalles','Relevo dos detalhes'],['Couleurs de l’image','Image colours','Colores de la imagen','Cores da imagem'],['🧊 En 3D','🧊 In 3D','🧊 En 3D','🧊 Em 3D'],
 ['🪨 Relief 3D des images','🪨 3D relief of images','🪨 Relieve 3D de las imágenes','🪨 Relevo 3D das imagens'],['Creuser au lieu de bomber','Engrave instead of emboss','Hundir en vez de abombar','Gravar em vez de ressaltar'],['Relief 3D : les motifs du skin et tes images ressortent du métal et accrochent la lumière. Marche avec ou sans « Modifier ». À 0 : désactivé.','3D relief: the skin patterns and your images stand out from the metal and catch the light. Works with or without “Edit”. At 0: off.','Relieve 3D: los motivos de la skin y tus imágenes resaltan del metal y captan la luz. Funciona con o sin «Modificar». En 0: desactivado.','Relevo 3D: os padrões da skin e suas imagens saltam do metal e pegam a luz. Funciona com ou sem «Modificar». Em 0: desligado.'],
 ['🔗 Bouts accrochés à l’arme','🔗 Ends stuck to the weapon','🔗 Extremos pegados al arma','🔗 Pontas presas na arma'],['✨ Néon (la pièce brille, top pour la vidéo)','✨ Neon (the piece glows, great for videos)','✨ Neón (la pieza brilla, ideal para vídeo)','✨ Neon (a peça brilha, ótimo para vídeo)'],['🔗 Accrocher les bouts à l’arme','🔗 Stick the ends to the weapon','🔗 Pegar los extremos al arma','🔗 Prender as pontas na arma'],['Intensité du néon','Neon intensity','Intensidad del neón','Intensidade do neon'],
 ['Pose','Placement','Colocación','Posicionamento'],['☝️ Un par clic','☝️ One per click','☝️ Uno por clic','☝️ Um por clique'],['📏 Rangée','📏 Row','📏 Fila','📏 Fileira'],['Nombre de pics','Number of spikes','Número de pinchos','Número de espinhos'],['Miroir (pose aussi de l’autre côté)','Mirror (also place on the other side)','Espejo (también al otro lado)','Espelho (também do outro lado)'],['Taille aléatoire','Random size','Tamaño aleatorio','Tamanho aleatório'],

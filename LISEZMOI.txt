@@ -1,5 +1,13 @@
-L1 WEAPON STUDIO — VERSION 139 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 140 · EDITION PRO
 ============================================
+
+NOUVEAU EN VERSION 140 (images 3D plus belles)
+- Bords propres : plus de petites rayures sur les côtés d'une image 3D,
+  même très épaisse. Le pied de la pièce suit exactement le contour du logo.
+- Nouveau réglage « Bord » sur une image 3D : Arrondi (doux), Biseauté
+  (facettes, rendu badge en métal frappé) ou Net (dessus plat, arête franche).
+- Rond bleu au-dessus de l'image 3D : tire-le à la souris pour régler son
+  épaisseur, comme pour les pics.
 
 NOUVEAU EN VERSION 139 (images en 3D)
 - Nouveau bouton « 🧊 En 3D » dans les réglages d'une image : ton logo

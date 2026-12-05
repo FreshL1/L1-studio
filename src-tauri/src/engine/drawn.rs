@@ -611,25 +611,38 @@ pub fn img3d(ob: &Value, im: &Rgba) -> Option<Mesh> {
     let tw = num(ob, "twist", 0.0).to_radians();
     let asp = im.h as f64 / im.w as f64;
     let hm = wm * asp;
-    let nx = 110usize;
-    let ny = ((nx as f64 * asp).round() as usize).clamp(8, 220);
+    let nx = 150usize;
+    let ny = ((nx as f64 * asp).round() as usize).clamp(8, 300);
     let (gw, gh) = (nx + 1, ny + 1);
+    // échantillonnage bilinéaire de l'image (opacité + luminosité)
+    let samp = |fx: f64, fy: f64| -> (f64, f64) {
+        let x = (fx * (im.w - 1) as f64).clamp(0.0, (im.w - 1) as f64);
+        let y = (fy * (im.h - 1) as f64).clamp(0.0, (im.h - 1) as f64);
+        let (x0, y0) = (x.floor() as usize, y.floor() as usize);
+        let (x1, y1) = ((x0 + 1).min(im.w - 1), (y0 + 1).min(im.h - 1));
+        let (tx, ty) = (x - x0 as f64, y - y0 as f64);
+        let px = |xx: usize, yy: usize| {
+            let i = (yy * im.w + xx) * 4;
+            let d = &im.data;
+            let a = d[i + 3] as f64 / 255.0;
+            (a, a * (0.299 * d[i] as f64 + 0.587 * d[i + 1] as f64 + 0.114 * d[i + 2] as f64) / 255.0)
+        };
+        let (p00, p10, p01, p11) = (px(x0, y0), px(x1, y0), px(x0, y1), px(x1, y1));
+        let a = (p00.0 * (1.0 - tx) + p10.0 * tx) * (1.0 - ty) + (p01.0 * (1.0 - tx) + p11.0 * tx) * ty;
+        let la = (p00.1 * (1.0 - tx) + p10.1 * tx) * (1.0 - ty) + (p01.1 * (1.0 - tx) + p11.1 * tx) * ty;
+        (a, if a > 1e-3 { la / a } else { 0.0 })
+    };
     let mut a = vec![0f64; gw * gh];
     let mut l = vec![0f64; gw * gh];
     for gy in 0..gh {
         for gx in 0..gw {
-            let x = ((gx as f64 / nx as f64) * (im.w - 1) as f64).round() as usize;
-            let y = ((gy as f64 / ny as f64) * (im.h - 1) as f64).round() as usize;
-            let i = (y * im.w + x) * 4;
-            let d = &im.data;
-            a[gy * gw + gx] = d[i + 3] as f64 / 255.0;
-            l[gy * gw + gx] = (0.299 * d[i] as f64 + 0.587 * d[i + 1] as f64 + 0.114 * d[i + 2] as f64) / 255.0;
+            let (aa, ll) = samp(gx as f64 / nx as f64, gy as f64 / ny as f64);
+            a[gy * gw + gx] = aa;
+            l[gy * gw + gx] = ll;
         }
     }
-    // opacité adoucie (2 passes de flou 3x3) : bords arrondis
-    let mut s = a.clone();
-    for _ in 0..2 {
-        let mut t = s.clone();
+    let blur = |src: &Vec<f64>| -> Vec<f64> {
+        let mut t = src.clone();
         for gy in 0..gh {
             for gx in 0..gw {
                 let mut acc = 0.0;
@@ -637,48 +650,137 @@ pub fn img3d(ob: &Value, im: &Rgba) -> Option<Mesh> {
                     for dx in -1i64..=1 {
                         let xx = (gx as i64 + dx).clamp(0, gw as i64 - 1) as usize;
                         let yy = (gy as i64 + dy).clamp(0, gh as i64 - 1) as usize;
-                        acc += s[yy * gw + xx];
+                        acc += src[yy * gw + xx];
                     }
                 }
                 t[gy * gw + gx] = acc / 9.0;
             }
         }
-        s = t;
-    }
-    let ss = |x: f64| {
-        let t = ((x - 0.15) / 0.7).clamp(0.0, 1.0);
-        t * t * (3.0 - 2.0 * t)
+        t
     };
-    let hgt: Vec<f64> = (0..gw * gh).map(|q| ss(s[q]) * ((1.0 - rl) + rl * l[q])).collect();
+    // distance exacte au contour (en cases) : le contour passe là où l'opacité vaut 0,5
+    // (points interpolés entre deux sommets voisins), donc pas d'escalier sur les diagonales
+    let inside: Vec<bool> = a.iter().map(|&v| v >= 0.5).collect();
+    let mut xpts: Vec<Vec<[f64; 2]>> = vec![vec![]; gw * gh];
+    for gy in 0..gh {
+        for gx in 0..gw {
+            let q = gy * gw + gx;
+            let (x, y) = (gx as f64, gy as f64);
+            if gx + 1 < gw && inside[q] != inside[q + 1] {
+                let t = ((0.5 - a[q]) / (a[q + 1] - a[q])).clamp(0.0, 1.0);
+                xpts[q].push([x + t, y]);
+            }
+            if gy + 1 < gh && inside[q] != inside[q + gw] {
+                let t = ((0.5 - a[q]) / (a[q + gw] - a[q])).clamp(0.0, 1.0);
+                xpts[q].push([x, y + t]);
+            }
+            if inside[q] {
+                if gx == 0 { xpts[q].push([x - 0.5, y]); }
+                if gy == 0 { xpts[q].push([x, y - 0.5]); }
+                if gx + 1 == gw { xpts[q].push([x + 0.5, y]); }
+                if gy + 1 == gh { xpts[q].push([x, y + 0.5]); }
+            }
+        }
+    }
+    let cw = wm / nx as f64;
+    // largeur du bord : assez large pour ne jamais faire de paroi verticale (sinon escalier)
+    let bw_mm = match txt(ob, "edge", "rond") {
+        "net" => (dep * 0.3).max(2.5 * cw),
+        _ => dep.clamp(0.0006, 0.006).max(2.5 * cw),
+    };
+    let rr = ((bw_mm / cw).ceil() as i64 + 2).clamp(2, 34);
+    let bw_mm = bw_mm.min((rr - 1) as f64 * cw);
+    let mut dist = vec![0f64; gw * gh];
+    for gy in 0..gh as i64 {
+        for gx in 0..gw as i64 {
+            let q = gy as usize * gw + gx as usize;
+            if !inside[q] {
+                continue;
+            }
+            let mut best = rr as f64;
+            for yy in (gy - rr).max(0)..=(gy + rr).min(gh as i64 - 1) {
+                for xx in (gx - rr).max(0)..=(gx + rr).min(gw as i64 - 1) {
+                    for c in &xpts[yy as usize * gw + xx as usize] {
+                        let d = ((c[0] - gx as f64).powi(2) + (c[1] - gy as f64).powi(2)).sqrt();
+                        if d < best {
+                            best = d;
+                        }
+                    }
+                }
+            }
+            dist[q] = best;
+        }
+    }
+    let dist = blur(&dist);
+    let l = blur(&l);
+    // profil du bord : arrondi (quart de cercle), biseauté (45°) ou net (presque droit)
+    let edge = txt(ob, "edge", "rond");
+    let bw = bw_mm;
+    let prof = |dm: f64| -> f64 {
+        let t = (dm / bw).clamp(0.0, 1.0);
+        match edge {
+            "biseau" => t,
+            "net" => t * t * (3.0 - 2.0 * t),
+            _ => (t * std::f64::consts::FRAC_PI_2).sin(),
+        }
+    };
+    let hgt: Vec<f64> = (0..gw * gh).map(|q| prof(dist[q] * cw) * ((1.0 - rl) + rl * l[q])).collect();
     // repère : « haut » de l'image = vers le haut du monde si possible
     let z = [0.0, 0.0, 1.0];
     let up0 = if dot(n, z).abs() < 0.9 { z } else { [1.0, 0.0, 0.0] };
     let up = rot_axis(nz(sub(up0, scale(n, dot(up0, n)))), n, tw);
     let right = cross(up, n);
-    let (cw, ch) = (wm / nx as f64, hm / ny as f64);
+    let ch = hm / ny as f64;
     let hat = |gx: i64, gy: i64| hgt[(gy.clamp(0, gh as i64 - 1) as usize) * gw + gx.clamp(0, gw as i64 - 1) as usize];
     let mut m = Mesh::new();
     m.pivot = at;
     for gy in 0..gh {
         for gx in 0..gw {
-            let h = hgt[gy * gw + gx];
-            let p = add(add(add(at, scale(n, 0.0003 + dep * h)), scale(right, (gx as f64 / nx as f64 - 0.5) * wm)), scale(up, (0.5 - gy as f64 / ny as f64) * hm));
+            let q = gy * gw + gx;
+            let h = hgt[q];
+            // sommet extérieur : collé sur le contour exact du logo (pied de la pièce sans escalier)
+            let (mut fx, mut fy) = (gx as f64, gy as f64);
+            if !inside[q] {
+                let mut bd = 2.6;
+                let mut cand: Vec<[f64; 2]> = vec![];
+                for yy in gy.saturating_sub(2)..(gy + 3).min(gh) {
+                    for xx in gx.saturating_sub(2)..(gx + 3).min(gw) {
+                        cand.extend(xpts[yy * gw + xx].iter());
+                    }
+                }
+                for c in cand {
+                    let d = ((c[0] - gx as f64).powi(2) + (c[1] - gy as f64).powi(2)).sqrt();
+                    if d < bd {
+                        bd = d;
+                        fx = c[0].clamp(0.0, nx as f64);
+                        fy = c[1].clamp(0.0, ny as f64);
+                    }
+                }
+            }
+            let p = add(add(add(at, scale(n, 0.0003 + dep * h)), scale(right, (fx / nx as f64 - 0.5) * wm)), scale(up, (0.5 - fy / ny as f64) * hm));
             let dhx = (hat(gx as i64 + 1, gy as i64) - hat(gx as i64 - 1, gy as i64)) * dep / (2.0 * cw);
             let dhu = -(hat(gx as i64, gy as i64 + 1) - hat(gx as i64, gy as i64 - 1)) * dep / (2.0 * ch);
             let nn = nz(sub(sub(n, scale(right, dhx)), scale(up, dhu)));
             m.vert(p, nn);
-            m.uv.push([gx as f64 / nx as f64, gy as f64 / ny as f64]);
+            m.uv.push([fx / nx as f64, fy / ny as f64]);
         }
     }
     for gy in 0..ny {
         for gx in 0..nx {
             let q = [gy * gw + gx, gy * gw + gx + 1, (gy + 1) * gw + gx + 1, (gy + 1) * gw + gx];
-            let av = (s[q[0]] + s[q[1]] + s[q[2]] + s[q[3]]) / 4.0;
-            if av < 0.3 {
+            if !q.iter().any(|&k| inside[k]) {
                 continue;
             }
-            m.tri(q[0], q[1], q[2]);
-            m.tri(q[0], q[2], q[3]);
+            // diagonale qui suit la pente (évite les dents de scie sur les bords en biais)
+            // ordre fixe tourné vers l'extérieur (q0,q1,q2 regarde vers -n sur cette grille) :
+            // pas d'orientation auto, qui retournait des triangles sur les parois raides
+            if (hgt[q[0]] - hgt[q[2]]).abs() <= (hgt[q[1]] - hgt[q[3]]).abs() {
+                m.f.push([q[0], q[2], q[1]]);
+                m.f.push([q[0], q[3], q[2]]);
+            } else {
+                m.f.push([q[0], q[3], q[1]]);
+                m.f.push([q[1], q[3], q[2]]);
+            }
         }
     }
     if m.f.is_empty() {
