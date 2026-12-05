@@ -515,6 +515,9 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
           <label class="row">Reflets <input type="range" id="mtRefl" min="0" max="180" value="40"></label>
           <div style="font-size:11.5px;color:var(--muted);margin:-2px 0 4px">S'applique à toute l'arme : corps, silencieux, chargeurs, lampes, viseurs et autres accessoires.</div>
           <label class="row">Relief <input type="range" id="mtBump" min="0" max="200" value="100"></label>
+          <label class="row" title="Le skin et les images collées deviennent en vrai relief (normal map) : les reflets suivent les motifs, comme une gravure">🪨 Relief 3D des images <input type="range" id="mtRel3d" min="0" max="100" value="0"></label>
+          <label class="row">Creuser au lieu de bomber <input type="checkbox" id="mtRel3dInv"></label>
+          <div style="font-size:11.5px;color:var(--muted);margin:-2px 0 4px">Relief 3D : les motifs du skin et tes images ressortent du métal et accrochent la lumière. Marche avec ou sans « Modifier ». À 0 : désactivé.</div>
         </details>
         <details class="grp" data-tab="arme"><summary>Pièces (masquer)</summary>
           <div class="parts" id="stParts"></div>
@@ -2779,7 +2782,7 @@ function opts(){
     skin:{theme:st.exporting?v('skTheme'):'aucun',theme2:st.exporting&&$('skTheme2')?$('skTheme2').value:'',mix:st.exporting&&$('skMix')?+$('skMix').value/100:0,c1:v('skC1'),c2:v('skC2'),c3:v('skC3'),detail:n('skDetail')/100,scale:n('skScale')/100},
     aging:{amt:st.exporting?n('skAge'):0,seed:st.ageSeed||1},
     part_finish:buildPartFinish(),
-    material:c('mtOn')?{refl:n('mtRefl')/100,bump:n('mtBump')/100}:{},
+    material:c('mtOn')?{refl:n('mtRefl')/100,bump:n('mtBump')/100}:{},relief3d:{amt:st.exporting?n('mtRel3d')/50:0,inv:c('mtRel3dInv')},
     text:{enabled:c('txOn'),text:v('txText'),font:v('txFont'),color:v('txColor'),side:v('txSide'),neon:c('txNeon'),glow:n('txGlow'),
       height:n('txH')/10,thick:n('txT')/10,pos:n('txPos')/100,up:n('txUp')/10,move:st.moves.texte||null,rot:(st.rots||{}).texte||null,motif:v('txMotif'),c2:v('txC2'),finish:v('txFinish')},
     pendant:{kind:v('pdKind'),text:v('pdText'),c1:v('pdC1'),c2:v('pdC2'),c3:v('pdC3'),cordon:v('pdCord'),size:n('pdSize')/100,pos:n('pdPos')/100,links:n('pdLinks'),move:st.moves.pendant||null,rot:(st.rots||{}).pendant||null,finish:v('pdFinish')||null},
@@ -3124,7 +3127,20 @@ function applyDecals(out,name,b,X0,Y0,X1,Y1){const w=b.w,BL=b.L,mr=b.mean+.03;
       for(let c=0;c<3;c++){const B=out[i+c];out[i+c]=B*(1-f)+blendPx(B,Math.min(255,L[i+c]*k),md)*f;}}}}}
 function compose(name,skip){const b=st.base.get(name);if(!b)return null;let out;
   if(skip&&skip!=='decals'){out=new Uint8ClampedArray(skinnedBase(name,b));applyPaints(out,b,name,skip);}else out=new Uint8ClampedArray(paintedBase(name,b));
-  if(skip!=='decals')applyDecals(out,name,b,0,0,b.w-1,b.h-1);return out;}
+  if(skip!=='decals')applyDecals(out,name,b,0,0,b.w-1,b.h-1);
+  if(!skip){const R=rel3d();if(R.amt>0)reliefBake(out,b.w,b.h,R.amt,R.inv);}return out;}
+/* relief 3D : ombres et lumières des motifs (même calcul que relief_bake côté moteur) */
+function rel3d(){const e=$('mtRel3d');return{amt:e?Math.min(3,Math.max(0,+e.value/50)):0,inv:!!($('mtRel3dInv')&&$('mtRel3dInv').checked)};}
+function reliefBake(out,w,h,amt,inv){if(w<3||h<3)return;const n=w*h,l=new Float32Array(n),t=new Float32Array(n),rad=Math.max(1,Math.round(w/512*1.5)),win=2*rad+1;
+  for(let q=0;q<n;q++){const i=q*4;l[q]=(0.299*out[i]+0.587*out[i+1]+0.114*out[i+2])/255;}
+  for(let y=0;y<h;y++){const yc=y*w;for(let x=0;x<w;x++){let s=0;for(let k=-rad;k<=rad;k++)s+=l[yc+Math.min(w-1,Math.max(0,x+k))];t[yc+x]=s/win;}}
+  for(let y=0;y<h;y++){for(let x=0;x<w;x++){let s=0;for(let k=-rad;k<=rad;k++)s+=t[Math.min(h-1,Math.max(0,y+k))*w+x];l[y*w+x]=s/win;}}
+  const k=amt*6*(inv?-1:1),lx=-0.55,ly=-0.55,lz=0.63;
+  for(let y=0;y<h;y++){const yc=y*w,ym=Math.max(0,y-rad)*w,yp=Math.min(h-1,y+rad)*w;for(let x=0;x<w;x++){const xm=Math.max(0,x-rad),xp=Math.min(w-1,x+rad);
+    const nx=-(l[yc+xp]-l[yc+xm])*0.5*k,ny=-(l[yp+x]-l[ym+x])*0.5*k,ln=Math.sqrt(nx*nx+ny*ny+1);
+    const sh=Math.min(1.9,Math.max(0.25,(nx*lx+ny*ly+lz)/ln/lz)),sp=Math.pow(Math.max(0,sh-1)*0.9,1.5)*255*0.35,i=(yc+x)*4;
+    out[i]=Math.round(out[i]*sh+sp);out[i+1]=Math.round(out[i+1]*sh+sp);out[i+2]=Math.round(out[i+2]*sh+sp);}}}
+['mtRel3d','mtRel3dInv'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>{if(st.base)st.base.forEach((b,n)=>{b.ob=null;show(n);});});});
 function uploadTex(t,data,rect){const tx=texCache.get(t);if(!tx)return;gl.bindTexture(gl.TEXTURE_2D,tx);
   if(rect&&tx.__w===t.w&&tx.__h===t.h){const[x0,y0,x1,y1]=rect;gl.pixelStorei(gl.UNPACK_ROW_LENGTH,t.w);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,y0);
     gl.texSubImage2D(gl.TEXTURE_2D,0,x0,y0,x1-x0+1,y1-y0+1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(data.buffer));
@@ -3137,7 +3153,7 @@ function simSend(name,out){if(!simChan||SIM||performance.now()-simSeen>7000)retu
   if(!simT)simT=setTimeout(()=>{simT=0;for(const[n,o]of simQ){const b=st.base.get(n);if(b)simChan.postMessage({t:'tex',name:n,w:b.w,h:b.h,data:o});}simQ.clear();},250);}
 function show(name,rect){if(!name)return;const b=st.base.get(name);if(!b)return;const s=st.sel;
   const zone=s&&s.kind==='zone'&&s.entry.texName===name&&!s.entry.color&&s.entry.mask;let out;
-  if(rect&&!zone&&b.ob&&b.obK===b.pk){const x0=Math.max(0,rect[0]),y0=Math.max(0,rect[1]),x1=Math.min(b.w-1,rect[2]),y1=Math.min(b.h-1,rect[3]);
+  if(rect&&!zone&&b.ob&&b.obK===b.pk&&!(rel3d().amt>0)){const x0=Math.max(0,rect[0]),y0=Math.max(0,rect[1]),x1=Math.min(b.w-1,rect[2]),y1=Math.min(b.h-1,rect[3]);
     out=b.ob;const pb=paintedBase(name,b);if(b.obK!==b.pk)return show(name);
     for(let y=y0;y<=y1;y++)out.set(pb.subarray((y*b.w+x0)*4,(y*b.w+x1+1)*4),(y*b.w+x0)*4);
     applyDecals(out,name,b,x0,y0,x1,y1);for(const t of texObjs(name))uploadTex(t,out,[x0,y0,x1,y1]);}
@@ -4211,7 +4227,7 @@ if($('adjReset'))$('adjReset').onclick=()=>{CHAR.adj={f:0,u:0,z:0,p:0,y:0,r:0};a
 setTab((()=>{try{const t=localStorage.getItem('l1tab');return t&&t!=='perso'?t:'arme';}catch(_){return 'arme';}})());
 
 /* ===================== Mes looks (styles réutilisables) ===================== */
-const LOOK_IDS=['skTheme','skTheme2','skMix','skC1','skC2','skC3','skDetail','skScale','skAge','skAll','mtOn','mtFinish','mtRefl','mtBump',
+const LOOK_IDS=['skTheme','skTheme2','skMix','skC1','skC2','skC3','skDetail','skScale','skAge','skAll','mtOn','mtFinish','mtRefl','mtBump','mtRel3d','mtRel3dInv',
  'txOn','txText','txFont','txColor','txSide','txMotif','txC2','txFinish','txNeon','txGlow','txH','txT','txPos','txUp',
  'pdKind','pdText','pdC1','pdC2','pdC3','pdFinish','pdCord','pdSize','pdPos','pdLinks',
  'bump','refl','emis','flipN','bgText','sigText','sig2Text','bgCol','loc','locBlur','locDark'];
@@ -5576,6 +5592,7 @@ const I18N_FRAG=[
 ['). Si elle a l\'air mélangée, c\'est qu\'elle est faite pour un autre personnage que ton ped.','). If it looks scrambled, it is made for a different character than your ped.','). Si se ve mezclada, es que está hecha para otro personaje distinto a tu ped.','). Se parecer embaralhada, é porque foi feita para outro personagem, não o seu ped.'],
 ['image(s) très grande(s) (','very large image(s) (','imagen(es) muy grande(s) (','imagem(ns) muito grande(s) ('],['s, ne touche pas à la vue)','s, do not touch the view)','s, no toques la vista)','s, não mexa na visualização)'],[' pixels · texture «',' pixels · texture «',' píxeles · textura «',' pixels · textura «']];
 const I18N_X=[
+['🪨 Relief 3D des images','🪨 3D relief of images','🪨 Relieve 3D de las imágenes','🪨 Relevo 3D das imagens'],['Creuser au lieu de bomber','Engrave instead of emboss','Hundir en vez de abombar','Gravar em vez de ressaltar'],['Relief 3D : les motifs du skin et tes images ressortent du métal et accrochent la lumière. Marche avec ou sans « Modifier ». À 0 : désactivé.','3D relief: the skin patterns and your images stand out from the metal and catch the light. Works with or without “Edit”. At 0: off.','Relieve 3D: los motivos de la skin y tus imágenes resaltan del metal y captan la luz. Funciona con o sin «Modificar». En 0: desactivado.','Relevo 3D: os padrões da skin e suas imagens saltam do metal e pegam a luz. Funciona com ou sem «Modificar». Em 0: desligado.'],
 ['🔗 Bouts accrochés à l’arme','🔗 Ends stuck to the weapon','🔗 Extremos pegados al arma','🔗 Pontas presas na arma'],['✨ Néon (la pièce brille, top pour la vidéo)','✨ Neon (the piece glows, great for videos)','✨ Neón (la pieza brilla, ideal para vídeo)','✨ Neon (a peça brilha, ótimo para vídeo)'],['🔗 Accrocher les bouts à l’arme','🔗 Stick the ends to the weapon','🔗 Pegar los extremos al arma','🔗 Prender as pontas na arma'],['Intensité du néon','Neon intensity','Intensidad del neón','Intensidade do neon'],
 ['Pose','Placement','Colocación','Posicionamento'],['☝️ Un par clic','☝️ One per click','☝️ Uno por clic','☝️ Um por clique'],['📏 Rangée','📏 Row','📏 Fila','📏 Fileira'],['Nombre de pics','Number of spikes','Número de pinchos','Número de espinhos'],['Miroir (pose aussi de l’autre côté)','Mirror (also place on the other side)','Espejo (también al otro lado)','Espelho (também do outro lado)'],['Taille aléatoire','Random size','Tamaño aleatorio','Tamanho aleatório'],
 ['Chaînes & pics','Chains & spikes','Cadenas y pinchos','Correntes e espinhos'],['Type de chaîne','Chain type','Tipo de cadena','Tipo de corrente'],['Affaissement','Sag','Caída','Caimento'],['Fermée (boucle)','Closed (loop)','Cerrada (bucle)','Fechada (laço)'],['✏️ Dessiner la chaîne','✏️ Draw the chain','✏️ Dibujar la cadena','✏️ Desenhar a corrente'],['✓ Trace ta chaîne… (clique ici pour annuler)','✓ Draw your chain… (click here to cancel)','✓ Dibuja tu cadena… (clic aquí para cancelar)','✓ Desenhe sua corrente… (clique aqui para cancelar)'],

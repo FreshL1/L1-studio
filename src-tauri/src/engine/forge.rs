@@ -645,10 +645,15 @@ pub struct TexOps {
     paints: Vec<PaintOp>,
     age: Option<(f64, f64)>,
     decals: Vec<DecalOp>,
+    /// relief peint dans la texture couleur (armes sans normal map) : (force, creuser)
+    bake: Option<(f64, bool)>,
 }
 impl TexOps {
     fn is_empty(&self) -> bool {
-        self.skin.is_none() && self.paints.is_empty() && self.age.is_none() && self.decals.is_empty()
+        self.skin.is_none() && self.paints.is_empty() && self.age.is_none() && self.decals.is_empty() && self.bake.is_none()
+    }
+    fn colors(&self) -> bool {
+        self.skin.is_some() || !self.paints.is_empty() || self.age.is_some() || !self.decals.is_empty() || self.bake.is_some()
     }
     fn merge(&mut self, o: &TexOps) {
         if o.skin.is_some() {
@@ -662,6 +667,9 @@ impl TexOps {
         }
         if !o.decals.is_empty() {
             self.decals = o.decals.clone();
+        }
+        if o.bake.is_some() {
+            self.bake = o.bake;
         }
     }
 }
@@ -700,7 +708,75 @@ fn run_ops(orig: &Rgba, ops: &TexOps, ctx: &Ctx) -> Rgba {
             theme::apply_decal(&mut out, &b, &lay, &d.mode, d.relief);
         }
     }
+    if let Some((amt, inv)) = ops.bake {
+        relief_bake(&mut out, b.w, b.h, amt, inv);
+    }
     Rgba { w: b.w, h: b.h, data: out }
+}
+
+/// « Relief 3D » : la luminosité de la texture couleur (skin + images) devient du relief
+/// dans la normal map de l'arme, mélangé au relief d'origine.
+/// luminosité floutée (flou carré séparable de rayon `rad`)
+fn lum_blur(d: &[u8], w: usize, h: usize, rad: usize) -> Vec<f32> {
+    let n = w * h;
+    let mut l = vec![0f32; n];
+    for q in 0..n {
+        let i = q * 4;
+        l[q] = (0.299 * d[i] as f32 + 0.587 * d[i + 1] as f32 + 0.114 * d[i + 2] as f32) / 255.0;
+    }
+    let win = (2 * rad + 1) as f32;
+    let mut t = vec![0f32; n];
+    for y in 0..h {
+        for x in 0..w {
+            let mut s = 0f32;
+            for k in 0..=2 * rad {
+                let xx = (x as i64 + k as i64 - rad as i64).clamp(0, w as i64 - 1) as usize;
+                s += l[y * w + xx];
+            }
+            t[y * w + x] = s / win;
+        }
+    }
+    for y in 0..h {
+        for x in 0..w {
+            let mut s = 0f32;
+            for k in 0..=2 * rad {
+                let yy = (y as i64 + k as i64 - rad as i64).clamp(0, h as i64 - 1) as usize;
+                s += t[yy * w + x];
+            }
+            l[y * w + x] = s / win;
+        }
+    }
+    l
+}
+
+/// relief « peint » : ombres et lumières des motifs calculées dans la texture couleur
+/// (même calcul que reliefBake dans l'aperçu)
+fn relief_bake(out: &mut [u8], w: usize, h: usize, amt: f64, inv: bool) {
+    if w < 3 || h < 3 {
+        return;
+    }
+    let rad = ((w as f64 / 512.0 * 1.5).round() as usize).max(1);
+    let b = lum_blur(out, w, h, rad);
+    let k = (amt * 6.0) as f32 * if inv { -1.0 } else { 1.0 };
+    let (lx, ly, lz) = (-0.55f32, -0.55f32, 0.63f32);
+    let r = rad as i64;
+    for y in 0..h {
+        let ym = (y as i64 - r).max(0) as usize * w;
+        let yp = (y as i64 + r).min(h as i64 - 1) as usize * w;
+        for x in 0..w {
+            let xm = (x as i64 - r).max(0) as usize;
+            let xp = (x as i64 + r).min(w as i64 - 1) as usize;
+            let nx = -(b[y * w + xp] - b[y * w + xm]) * 0.5 * k;
+            let ny = -(b[yp + x] - b[ym + x]) * 0.5 * k;
+            let ln = (nx * nx + ny * ny + 1.0).sqrt();
+            let sh = ((nx * lx + ny * ly + lz) / ln / lz).clamp(0.25, 1.9);
+            let sp = ((sh - 1.0).max(0.0) * 0.9).powf(1.5) * 255.0 * 0.35;
+            let i = (y * w + x) * 4;
+            for c in 0..3 {
+                out[i + c] = (out[i + c] as f32 * sh + sp).round().clamp(0.0, 255.0) as u8;
+            }
+        }
+    }
 }
 
 /// Décode les masques / stickers utilisés par les options.
@@ -2370,7 +2446,7 @@ pub fn ytd_apply(by: &[u8], recolor: &HashMap<String, TexOps>, add_: &[(String, 
         let t = r.u64(lst, i * 8)?;
         let nm = tex_name(&r, t).unwrap_or_default().to_lowercase();
         if let Some(ops) = recolor.get(&nm) {
-            if ops.is_empty() {
+            if !ops.colors() {
                 continue;
             }
             if let Some(orig) = tex_get(&r, t) {
@@ -2610,6 +2686,31 @@ pub fn process(ydr_bytes: &[u8], opts: &Value, ctx: &Ctx, with_additions: bool, 
                 }
             }
         }
+    }
+    // relief 3D : ombres et lumières des motifs peintes dans la texture couleur (comme l'aperçu)
+    let rel = opts.get("relief3d").cloned().unwrap_or(Value::Null);
+    let ramt = onum(&rel, "amt", 0.0).clamp(0.0, 3.0);
+    if ramt > 0.0 {
+        let rinv = obool(&rel, "inv", false);
+        let mut seen: HashSet<u64> = HashSet::new();
+        let mut nb = 0;
+        for sh in &shs {
+            let Some((td, pd)) = sh.get(hd) else { continue };
+            if td != 0 || !is_ref(pd) || !seen.insert(pd) {
+                continue;
+            }
+            let dn = tex_name(&r, pd).unwrap_or_default().to_lowercase();
+            if tex_info(&r, pd).is_some() {
+                if get_work(&r, &mut work, &mut work_order, pd) {
+                    work.get_mut(&pd).unwrap().as_mut().unwrap().bake = Some((ramt, rinv));
+                    nb += 1;
+                }
+            } else if ytd.is_some() && ytd_set.contains(&dn) {
+                ytd_recolor.entry(dn).or_default().bake = Some((ramt, rinv));
+                nb += 1;
+            }
+        }
+        report.push(format!("relief 3D : {} texture(s)", nb));
     }
     for tp in &work_order {
         let ops = match work.get(tp) {

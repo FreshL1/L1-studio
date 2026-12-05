@@ -1,5 +1,12 @@
-L1 WEAPON STUDIO — VERSION 137 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 138 · EDITION PRO
 ============================================
+
+NOUVEAU EN VERSION 138 (relief 3D des images)
+- Onglet Arme > Matière : nouveau curseur « 🪨 Relief 3D des images ».
+  Les motifs du skin et les images collées ressortent du métal, avec
+  leurs ombres et leurs lumières, comme une gravure en relief.
+- « Creuser au lieu de bomber » : les motifs sont creusés dans le métal.
+- Marche sur toutes les armes, et l'export est identique à l'aperçu.
 
 NOUVEAU EN VERSION 137 (néon & chaînes accrochées)
 - Néon : coche « ✨ Néon » avant de dessiner une chaîne ou de poser des pics,
