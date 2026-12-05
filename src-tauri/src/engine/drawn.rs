@@ -349,8 +349,9 @@ fn chain(ob: &Value) -> Option<Mesh> {
     if total < th {
         return None;
     }
-    let cen = c.iter().fold([0.0; 3], |s, p| add(s, *p));
-    m.pivot = scale(cen, 1.0 / c.len() as f64);
+    // pivot = moyenne des points tracés (l'interface sait le recalculer pour placer ses poignées)
+    let cen = pts.iter().fold([0.0; 3], |s, p| add(s, *p));
+    m.pivot = scale(cen, 1.0 / pts.len() as f64);
     let fr_all = frames(&dense, false);
     let near_frame = |s: f64| -> (V3, V3, V3) {
         let i = match acc.binary_search_by(|x| x.partial_cmp(&s).unwrap_or(std::cmp::Ordering::Less)) {

@@ -577,6 +577,11 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
           <div class="adjRow"><div class="adjL"><span>Largeur</span><b id="pkWV">6 mm</b></div><input type="range" id="pkW" min="1" max="20" step="0.5" value="6"></div>
           <div class="adjRow" id="pkTwRow" style="display:none"><div class="adjL"><span>Rotation</span><b id="pkTwV">0°</b></div><input type="range" id="pkTw" min="0" max="360" step="5" value="0"></div>
           <div class="adjRow" id="pkCurveRow" style="display:none"><div class="adjL"><span>Courbure</span><b id="pkCurveV">90°</b></div><input type="range" id="pkCurve" min="0" max="180" step="5" value="90"></div>
+          <label class="row">Pose</label>
+          <div class="seg drwSeg" id="pkMode"><button data-v="un" class="go">☝️ Un par clic</button><button data-v="rang">📏 Rangée</button></div>
+          <div class="adjRow" id="pkNRow" style="display:none"><div class="adjL"><span>Nombre de pics</span><b id="pkNV">6</b></div><input type="range" id="pkN" min="2" max="20" step="1" value="6"></div>
+          <label class="row" style="margin:2px 0"><input type="checkbox" id="pkMir"> Miroir (pose aussi de l’autre côté)</label>
+          <label class="row" style="margin:2px 0 4px"><input type="checkbox" id="pkRnd"> Taille aléatoire</label>
           <div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="btn" id="pkPlace" style="margin:0;flex:1">📍 Poser des pics</button><input type="color" id="pkCol" value="#d8dce2" title="Couleur"></div>
           <label class="row">Matière (chaînes et pics)</label>
           <div class="seg drwSeg" id="drwMat"><button data-v="chrome" class="go">Chrome</button><button data-v="or">Or</button><button data-v="noir">Noir</button></div>
@@ -3676,8 +3681,8 @@ loadMyShapes();
 window.DRW={mode:null,pts:[],busy:false,pending:false};
 const segVal=id=>{const b=document.querySelector('#'+id+' button.go');return b?b.dataset.v:null;};
 document.querySelectorAll('.drwSeg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{g.querySelectorAll('button').forEach(x=>x.classList.toggle('go',x===b));drwUI();})));
-const DRW_LBL=[['chThick','chThickV',' mm'],['chSag','chSagV',' %'],['pkLen','pkLenV',' mm'],['pkW','pkWV',' mm'],['pkCurve','pkCurveV','°'],['pkTw','pkTwV','°']];
-function drwUI(){DRW_LBL.forEach(([i,o,u])=>{if($(i)&&$(o))$(o).textContent=$(i).value+u;});{const k=segVal('pkType');if($('pkCurveRow'))$('pkCurveRow').style.display=(k==='corne'||k==='epine')?'':'none';if($('pkTwRow'))$('pkTwRow').style.display=k==='pic'||k==='rivet'?'none':'';}
+const DRW_LBL=[['chThick','chThickV',' mm'],['chSag','chSagV',' %'],['pkLen','pkLenV',' mm'],['pkW','pkWV',' mm'],['pkCurve','pkCurveV','°'],['pkTw','pkTwV','°'],['pkN','pkNV','']];
+function drwUI(){DRW_LBL.forEach(([i,o,u])=>{if($(i)&&$(o))$(o).textContent=$(i).value+u;});{const k=segVal('pkType');if($('pkCurveRow'))$('pkCurveRow').style.display=(k==='corne'||k==='epine')?'':'none';if($('pkTwRow'))$('pkTwRow').style.display=k==='pic'||k==='rivet'?'none':'';const rg=segVal('pkMode')==='rang';if($('pkNRow'))$('pkNRow').style.display=rg?'':'none';if(!rg&&DRW.rowA){DRW.rowA=null;drwOv(false);}}
   const t=(k,fr)=>{let x=fr;try{x=tr(fr);}catch(_){}return x;};
   if($('chDraw')){$('chDraw').textContent=t(0,DRW.mode==='chain'?'✓ Trace ta chaîne… (clique ici pour annuler)':'✏️ Dessiner la chaîne');$('chDraw').classList.toggle('alt',DRW.mode==='chain');}
   if($('pkPlace')){$('pkPlace').textContent=t(0,DRW.mode==='pic'?'✓ Clique sur l’arme… (ici pour arrêter)':'📍 Poser des pics');$('pkPlace').classList.toggle('alt',DRW.mode==='pic');}}
@@ -3685,8 +3690,8 @@ DRW_LBL.forEach(([i])=>{if($(i))$(i).addEventListener('input',drwUI);});drwUI();
 const DRW_MATS={chrome:['#d8dde6','miroir'],or:['#ffc84a','miroir'],noir:['#1a1a1e','satine']};DRW.fin='miroir';
 document.querySelectorAll('#drwMat button').forEach(b=>b.addEventListener('click',()=>{const m=DRW_MATS[b.dataset.v];if(!m)return;$('chCol').value=$('pkCol').value=m[0];DRW.fin=m[1];}));
 ['chCol','pkCol'].forEach(id=>{if($(id))$(id).addEventListener('input',()=>{document.querySelectorAll('#drwMat button').forEach(x=>x.classList.remove('go'));DRW.fin='brillant';});});
-function drwSet(m){DRW.mode=m;DRW.pts=[];DRW.clicking=false;DRW.screen=null;canvas.style.cursor=m?'crosshair':'';drwOv(false);drwUI();
-  if(m==='chain')stMsg('Trace ta chaîne : maintiens le clic gauche et dessine (sur l’arme ou à côté).','ok');if(m==='pic')stMsg('Clique sur l’arme pour planter un pic. Échap pour arrêter.','ok');}
+function drwSet(m){DRW.mode=m;DRW.pts=[];DRW.clicking=false;DRW.screen=null;DRW.rowA=null;canvas.style.cursor=m?'crosshair':'';drwOv(false);drwUI();
+  if(m==='chain')stMsg('Trace ta chaîne : maintiens le clic gauche et dessine (sur l’arme ou à côté).','ok');if(m==='pic')stMsg(segVal('pkMode')==='rang'?'Rangée : clique le point de départ sur l’arme, puis le point d’arrivée. Échap pour arrêter.':'Clique sur l’arme pour planter un pic. Échap pour arrêter.','ok');}
 if($('chDraw'))$('chDraw').onclick=()=>{if(!scene){stMsg("Ouvre d'abord une replace.",'err');return;}drwSet(DRW.mode==='chain'?null:'chain');};
 if($('pkPlace'))$('pkPlace').onclick=()=>{if(!scene){stMsg("Ouvre d'abord une replace.",'err');return;}drwSet(DRW.mode==='pic'?null:'pic');};
 document.addEventListener('keydown',e=>{if(!DRW.mode)return;const tg=e.target;if(tg&&(tg.tagName==='TEXTAREA'||(tg.tagName==='INPUT'&&tg.type!=='range')))return;
@@ -3735,9 +3740,20 @@ canvas.addEventListener('pointerup',async e=>{if(!DRW.mode||e.button!==0||!scene
 
   if(DRW.mode==='pic'&&DRW.down&&DRW.down!==true){const d=DRW.down;DRW.down=false;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>5)return;
     const h=pick(e.clientX,e.clientY,true);if(!h){stMsg('Clique sur l’arme pour y planter le pic.','err');return;}
-    const sty=segVal('pkType')||'pic';const LB={pic:'Pic',corne:'Corne',epine:'Épine',pyramide:'Pyramide',rivet:'Rivet-pic'};
-    st.objects.push({shape:'@pic',name:LB[sty],style:sty,at:toGta(h.p).map(v=>+v.toFixed(5)),dir:toGta(h.n).map(v=>+v.toFixed(4)),len:+$('pkLen').value,width:+$('pkW').value,curve:+$('pkCurve').value,twist:+$('pkTw').value,color:$('pkCol').value,finish:DRW.fin||'brillant',size:1,rot:[0,0,0],move:[0,0,0]});
-    renderObjects();drwRebuild();}});
+    if(segVal('pkMode')==='rang'){
+      if(!DRW.rowA){DRW.rowA={x:e.clientX,y:e.clientY};DRW.screen=[[e.clientX,e.clientY]];DRW.clicking=true;drwStroke();DRW.clicking=false;stMsg('Départ posé ✓ Clique maintenant le point d’arrivée de la rangée.','ok');return;}
+      const A=DRW.rowA;DRW.rowA=null;drwOv(false);const N=Math.max(2,+$('pkN').value||6);let n=0;
+      for(let k=0;k<N;k++){const t=k/(N-1);const hh=pick(A.x+(e.clientX-A.x)*t,A.y+(e.clientY-A.y)*t,true);if(hh){pkAdd(hh);n++;}}
+      renderObjects();drwRebuild();stMsg(n+' pic(s) posé(s) ✓ '+(n<N?'(certains points tombaient à côté de l’arme) ':'')+'Clique un nouveau départ pour une autre rangée.','ok');return;}
+    pkAdd(h);renderObjects();drwRebuild();}});
+function drwBoxG(){let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];scene.meshes.forEach((m,mi)=>{if(tagOf(mi))return;const P=m.src.pos;for(let k=0;k<P.length;k+=3){const g=[P[k],-P[k+2],P[k+1]];for(let j=0;j<3;j++){mn[j]=Math.min(mn[j],g[j]);mx[j]=Math.max(mx[j],g[j]);}}});
+  const ax=(mx[0]-mn[0])<(mx[1]-mn[1])?0:1;return{ax,c:mn.map((v,j)=>(v+mx[j])/2)};}
+function pkMirror(ob){const b=drwBoxG(),ax=b.ax,o=JSON.parse(JSON.stringify(ob));o.at[ax]=+(2*b.c[ax]-o.at[ax]).toFixed(5);o.dir[ax]=-o.dir[ax];
+  const tw=o.twist||0,curved=o.style==='corne'||o.style==='epine';o.twist=((ax===0&&curved?180-tw:-tw)%360+360)%360;o.name+=' (miroir)';return o;}
+function pkAdd(h){const sty=segVal('pkType')||'pic';const LB={pic:'Pic',corne:'Corne',epine:'Épine',pyramide:'Pyramide',rivet:'Rivet-pic'};
+    const sz=$('pkRnd')&&$('pkRnd').checked?+(0.7+Math.random()*0.6).toFixed(2):1;
+    st.objects.push({shape:'@pic',name:LB[sty],style:sty,at:toGta(h.p).map(v=>+v.toFixed(5)),dir:toGta(h.n).map(v=>+v.toFixed(4)),len:+$('pkLen').value,width:+$('pkW').value,curve:+$('pkCurve').value,twist:+$('pkTw').value,color:$('pkCol').value,finish:DRW.fin||'brillant',size:sz,rot:[0,0,0],move:[0,0,0]});
+    if($('pkMir')&&$('pkMir').checked)st.objects.push(pkMirror(st.objects[st.objects.length-1]));}
 // réglages d'une chaîne / d'un pic déjà posé
 function note2(box,t){const i=document.createElement('div');i.style.cssText='color:var(--muted);font-size:11.5px;margin:2px 0 4px';i.textContent=t;box.appendChild(i);}
 function drwRows(ob,row,box){const rng=(lb,k,mn,mx,stp,u)=>{const r=row(`${lb} <input type="range" min="${mn}" max="${mx}" step="${stp}" value="${ob[k]}"><small style="width:46px;text-align:right">${ob[k]}${u}</small>`);
@@ -3745,7 +3761,8 @@ function drwRows(ob,row,box){const rng=(lb,k,mn,mx,stp,u)=>{const r=row(`${lb} <
   const sel=(lb,k,opts)=>{const r=row(`${lb} <select>${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`);const se=r.querySelector('select');se.value=ob[k];se.onchange=e=>{ob[k]=e.target.value;autoPreview();};box.appendChild(r);};
   if(ob.shape==='@chaine'){sel('Type','style',[['maillons','Maillons'],['billes','Billes'],['corde','Corde'],['cordon','Cordon'],['ruban','Ruban'],['slime','Slime']]);
     rng('Épaisseur','thick',1,20,0.5,' mm');rng('Affaissement','sag',0,100,1,' %');sel('Détail','detail',[['bas','Léger'],['moyen','Moyen'],['haut','Fin']]);
-    const c=row(`Fermée (boucle) <input type="checkbox" ${ob.closed?'checked':''}>`);c.querySelector('input').onchange=e=>{ob.closed=e.target.checked;autoPreview();};box.appendChild(c);}
+    const c=row(`Fermée (boucle) <input type="checkbox" ${ob.closed?'checked':''}>`);c.querySelector('input').onchange=e=>{ob.closed=e.target.checked;autoPreview();};box.appendChild(c);
+    note2(box,'Astuce : attrape les ronds bleus sur la chaîne pour corriger sa courbe.');}
   else{if(ob.twist==null)ob.twist=0;sel('Type','style',[['pic','Pic'],['corne','Corne'],['epine','Épine'],['pyramide','Pyramide'],['rivet','Rivet-pic']]);rng('Longueur','len',3,120,1,' mm');rng('Largeur','width',1,20,0.5,' mm');if(ob.style==='corne'||ob.style==='epine')rng('Courbure','curve',0,180,5,'°');
     note2(box,'Astuce : attrape le rond bleu au bout du pic et tire-le pour régler sa longueur'+(ob.style==='corne'||ob.style==='epine'?', sa courbure et son sens.':'.'));if(ob.style!=='pic'&&ob.style!=='rivet')rng('Rotation','twist',0,360,5,'°');}
   {const r=row(`Taille <input type="range" min="30" max="300" step="5" value="${Math.round((ob.size||1)*100)}"><small style="width:46px;text-align:right">${Math.round((ob.size||1)*100)} %</small>`);const i=r.querySelector('input'),sm=r.querySelector('small');
@@ -3787,6 +3804,25 @@ function pkMove(e){const D=PKH.drag;if(!D)return;D.scr=[e.clientX,e.clientY];con
   else ob.len=Math.round(Math.min(120,Math.max(3,h*1000)));
   const now=performance.now();if(now-PKH.last>350&&!st.busy){PKH.last=now;build(false);}}
 requestAnimationFrame(pkTick);
+/* ---- poignées sur une chaîne : corriger la courbe ---- */
+const CHH={els:[],drag:null,last:0};
+function chSelObj(){const s=st.sel;if(!s||s.kind!=='el'||!s.tag||!s.tag.startsWith('objet_'))return null;const o=st.objects[+s.tag.split('_')[1]];return o&&o.shape==='@chaine'&&Array.isArray(o.path)&&o.path.length>1?o:null;}
+function chPiv(ob){const n=ob.path.length;return ob.path.reduce((a,p)=>a.map((v,i)=>v+p[i]),[0,0,0]).map(v=>v/n);}
+function chIdx(ob){const n=ob.path.length,k=Math.max(1,Math.ceil((n-1)/11));const r=[];for(let i=0;i<n;i+=k)r.push(i);if(r[r.length-1]!==n-1&&!(ob.closed&&n-1-r[r.length-1]<k/2))r.push(n-1);return{idx:r,k};}
+function chW(ob,piv,p){const M=pkM(ob.rot||[0,0,0]),sz=ob.size||1,mv=ob.move||[0,0,0];const q=pkMv(M,sub3(p,piv).map(x=>x*sz));return q.map((v,i)=>piv[i]+v+mv[i]);}
+function chTick(){requestAnimationFrame(chTick);const ob=scene&&scene.mats&&!DRW.mode?chSelObj():null;const idx=ob?chIdx(ob).idx:[];const piv=ob?(CHH.drag?CHH.drag.piv:chPiv(ob)):null;
+  while(CHH.els.length<idx.length){const e=document.createElement('div');e.className='chHandle';e.title='Tire pour corriger la chaîne';e.style.cssText='position:fixed;z-index:41;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#3aa0ff;border:2px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.5);cursor:grab;touch-action:none;display:none';
+    document.body.appendChild(e);e.addEventListener('pointerdown',chDown);CHH.els.push(e);}
+  CHH.els.forEach((e,j)=>{if(j>=idx.length){e.style.display='none';return;}const sp=pkScreen(chW(ob,piv,ob.path[idx[j]]));if(!sp){e.style.display='none';return;}
+    e.dataset.i=idx[j];e.style.display='';e.style.left=sp[0]+'px';e.style.top=sp[1]+'px';});}
+function chDown(e){const ob=chSelObj();if(!ob||e.button!==0)return;e.preventDefault();e.stopPropagation();const el=e.currentTarget,i=+el.dataset.i;el.setPointerCapture(e.pointerId);el.style.cursor='grabbing';
+  const piv=chPiv(ob);CHH.drag={ob,i,piv,k:chIdx(ob).k,orig:ob.path.map(p=>p.slice()),w0:chW(ob,piv,ob.path[i])};
+  el.onpointermove=chMove;el.onpointerup=el.onpointercancel=async()=>{el.onpointermove=null;el.onpointerup=null;CHH.drag=null;el.style.cursor='grab';histMarkSafe();await drwRebuild();renderSel();};}
+function chMove(e){const D=CHH.drag;if(!D)return;const ob=D.ob,r=drwRay(e.clientX,e.clientY);const o=toGta(r.o),d=toGta(r.d);const t=dot3(sub3(D.w0,o),d)/(dot3(d,d)||1);const q=o.map((v,j)=>v+d[j]*t);
+  const M=pkM(ob.rot||[0,0,0]),sz=ob.size||1,mv=ob.move||[0,0,0];const ql=pkMt(M,sub3(sub3(q,mv),D.piv)).map((v,j)=>D.piv[j]+v/sz);const dl=sub3(ql,D.orig[D.i]);const n=D.orig.length;
+  ob.path=D.orig.map((p,j)=>{let dist=Math.abs(j-D.i);if(ob.closed)dist=Math.min(dist,n-dist);if(dist>=D.k)return p.slice();const w=0.5+0.5*Math.cos(Math.PI*dist/D.k);return p.map((v,c)=>+(v+dl[c]*w).toFixed(5));});
+  const now=performance.now();if(now-CHH.last>350&&!st.busy){CHH.last=now;build(false);}}
+requestAnimationFrame(chTick);
 function renderObjects(){const box=$('obList');box.innerHTML='';st.objects.forEach((o,i)=>{const l=document.createElement('label');
   l.innerHTML=`<span style="width:14px;height:14px;border-radius:3px;background:${o.color};display:inline-block"></span> ${o.name} <a href="#" style="margin-left:auto">sélectionner</a>`;
   l.querySelector('a').onclick=e=>{e.preventDefault();st.sel={kind:'el',tag:'objet_'+i};setHL();renderSel();};box.appendChild(l);});}
@@ -5526,6 +5562,7 @@ const I18N_FRAG=[
 ['). Si elle a l\'air mélangée, c\'est qu\'elle est faite pour un autre personnage que ton ped.','). If it looks scrambled, it is made for a different character than your ped.','). Si se ve mezclada, es que está hecha para otro personaje distinto a tu ped.','). Se parecer embaralhada, é porque foi feita para outro personagem, não o seu ped.'],
 ['image(s) très grande(s) (','very large image(s) (','imagen(es) muy grande(s) (','imagem(ns) muito grande(s) ('],['s, ne touche pas à la vue)','s, do not touch the view)','s, no toques la vista)','s, não mexa na visualização)'],[' pixels · texture «',' pixels · texture «',' píxeles · textura «',' pixels · textura «']];
 const I18N_X=[
+['Pose','Placement','Colocación','Posicionamento'],['☝️ Un par clic','☝️ One per click','☝️ Uno por clic','☝️ Um por clique'],['📏 Rangée','📏 Row','📏 Fila','📏 Fileira'],['Nombre de pics','Number of spikes','Número de pinchos','Número de espinhos'],['Miroir (pose aussi de l’autre côté)','Mirror (also place on the other side)','Espejo (también al otro lado)','Espelho (também do outro lado)'],['Taille aléatoire','Random size','Tamaño aleatorio','Tamanho aleatório'],
 ['Chaînes & pics','Chains & spikes','Cadenas y pinchos','Correntes e espinhos'],['Type de chaîne','Chain type','Tipo de cadena','Tipo de corrente'],['Affaissement','Sag','Caída','Caimento'],['Fermée (boucle)','Closed (loop)','Cerrada (bucle)','Fechada (laço)'],['✏️ Dessiner la chaîne','✏️ Draw the chain','✏️ Dibujar la cadena','✏️ Desenhar a corrente'],['✓ Trace ta chaîne… (clique ici pour annuler)','✓ Draw your chain… (click here to cancel)','✓ Dibuja tu cadena… (clic aquí para cancelar)','✓ Desenhe sua corrente… (clique aqui para cancelar)'],
 ['Type de pic','Spike type','Tipo de pincho','Tipo de espinho'],['Longueur','Length','Longitud','Comprimento'],['Largeur','Width','Anchura','Largura'],['Courbure','Curve','Curvatura','Curvatura'],['📍 Poser des pics','📍 Place spikes','📍 Poner pinchos','📍 Colocar espinhos'],['✓ Clique sur l’arme… (ici pour arrêter)','✓ Click the weapon… (here to stop)','✓ Haz clic en el arma… (aquí para parar)','✓ Clique na arma… (aqui para parar)'],
 ['Clique « Dessiner », puis : trace en maintenant le clic, ou clique des points un par un (Entrée ou double-clic = terminer, Retour arrière = enlever le dernier point, Échap = annuler). Clic droit : tourner la vue.','Click “Draw”, then either drag to draw, or click points one by one (Enter or double-click = finish, Backspace = remove last point, Esc = cancel). Right-click: rotate the view.','Pulsa «Dibujar» y luego arrastra para dibujar, o haz clic punto a punto (Intro o doble clic = terminar, Retroceso = quitar el último, Esc = cancelar). Clic derecho: girar la vista.','Clique em «Desenhar» e arraste para desenhar, ou clique ponto a ponto (Enter ou duplo clique = terminar, Backspace = remover o último, Esc = cancelar). Botão direito: girar a vista.'],

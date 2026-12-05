@@ -1,6 +1,13 @@
-L1 WEAPON STUDIO — VERSION 135 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 136 · EDITION PRO
 ============================================
 
+NOUVEAU EN VERSION 136 (chaînes & pics, encore plus)
+- Corriger une chaîne : sélectionne-la, des ronds bleus apparaissent dessus.
+  Attrape-en un et tire : la chaîne se plie en douceur autour de ce point.
+- Rangée de pics : « Pose » → « Rangée », choisis le nombre de pics, puis
+  clique le point de départ et le point d'arrivée sur l'arme.
+- Miroir : chaque pic posé apparaît aussi de l'autre côté de l'arme.
+- Taille aléatoire : chaque pic posé a une taille un peu différente.
 NOUVEAU EN VERSION 135 (cornes courbées)
 - Les cornes et épines suivent maintenant un vrai arc de cercle, jusqu'à une
   pointe très fine. Courbure réglable en degrés (0 à 180°).
