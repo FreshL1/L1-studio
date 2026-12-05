@@ -788,6 +788,9 @@ pub fn load_layers(opts: &Value, paths: &HashMap<String, PathBuf>) -> HashMap<St
     if let Some(a) = opts.get("decals").and_then(|x| x.as_array()) {
         ids.extend(a.iter().map(|p| ostr(p, "layer", "")));
     }
+    if let Some(a) = opts.get("objects").and_then(|x| x.as_array()) {
+        ids.extend(a.iter().filter(|o| ostr(o, "shape", "") == "@img3d").map(|o| ostr(o, "layer", "")));
+    }
     let mut out = HashMap::new();
     for id in ids {
         if out.contains_key(&id) {
@@ -1532,8 +1535,16 @@ fn attach_point(p: &[V3], o: &Value) -> (V3, f64) {
 }
 
 /// chaîne dessinée / pic : géométrie déjà en coordonnées du modèle
-fn drawn_part(ob: &Value, k: usize) -> FResult<(Extra, bool)> {
-    let m = super::drawn::build(ob).ok_or_else(|| ForgeError("Tracé trop court : dessine un trait un peu plus long.".into()))?;
+fn drawn_part(ob: &Value, k: usize, layers: &HashMap<String, Rgba>) -> FResult<(Extra, bool)> {
+    let img = if ostr(ob, "shape", "") == "@img3d" {
+        Some(layers.get(&ostr(ob, "layer", "")).ok_or_else(|| ForgeError("Image 3D : image introuvable, relance l'aperçu.".into()))?)
+    } else {
+        None
+    };
+    let m = match img {
+        Some(im) => super::drawn::img3d(ob, im).ok_or_else(|| ForgeError("Image 3D : l'image est vide ou entièrement transparente.".into()))?,
+        None => super::drawn::build(ob).ok_or_else(|| ForgeError("Tracé trop court : dessine un trait un peu plus long.".into()))?,
+    };
     if m.f.len() > 40000 {
         return ferr("Chaîne trop longue ou trop détaillée : baisse le « Détail » ou l'épaisseur, ou dessine-la plus courte.");
     }
@@ -1553,18 +1564,22 @@ fn drawn_part(ob: &Value, k: usize) -> FResult<(Extra, bool)> {
         u.dedup();
         let pos: HashMap<usize, u32> = u.iter().enumerate().map(|(k, &i)| (i, k as u32)).collect();
         let inv: Vec<u32> = ch.iter().flat_map(|t| t.iter().map(|i| pos[i])).collect();
-        parts.push(Part { v: u.iter().map(|&i| v[i]).collect(), n: u.iter().map(|&i| n[i]).collect(), uv: vec![[0.5, 0.5]; u.len()], i: inv });
+        let uv: Vec<[f64; 2]> = if m.uv.is_empty() { vec![[0.5, 0.5]; u.len()] } else { u.iter().map(|&i| m.uv[i]).collect() };
+        parts.push(Part { v: u.iter().map(|&i| v[i]).collect(), n: u.iter().map(|&i| n[i]).collect(), uv, i: inv });
         s0 += step;
     }
-    let color = TexSrc::Color(hx(&ostr(ob, "color", "#d8dce2")));
+    let color = match img {
+        Some(im) if obool(ob, "keepcol", true) => TexSrc::Image(im.clone()),
+        _ => TexSrc::Color(hx(&ostr(ob, "color", "#d8dce2"))),
+    };
     let refl = finish(&ostr(ob, "finish", "")).unwrap_or(0.85);
     let emis = if oget(ob, "neon").and_then(|x| x.as_bool()).unwrap_or(false) { onum(ob, "glow", 12.0).clamp(1.0, 40.0) } else { 0.0 };
     Ok((Extra { color, parts, refl, emis, tag: format!("objet_{}", k) }, false))
 }
 
-fn object_part(path: Option<&PathBuf>, ob: &Value, pm: &[V3], k: usize, anchor: Option<V3>, target: usize) -> FResult<(Extra, bool)> {
+fn object_part(path: Option<&PathBuf>, ob: &Value, pm: &[V3], k: usize, anchor: Option<V3>, target: usize, layers: &HashMap<String, Rgba>) -> FResult<(Extra, bool)> {
     if ostr(ob, "shape", "").starts_with('@') {
-        return drawn_part(ob, k);
+        return drawn_part(ob, k, layers);
     }
     let mut cut = false;
     let mut nn: Option<Vec<V3>> = None;
@@ -2861,7 +2876,7 @@ pub fn process(ydr_bytes: &[u8], opts: &Value, ctx: &Ctx, with_additions: bool, 
             let mut heavy = false;
             for (k, ob, path) in &obl {
                 let anchor = if obool(ob, "hang", true) { chain_end } else { None };
-                let (part, cut) = object_part(path.as_ref(), ob, &pm, *k, anchor, target)?;
+                let (part, cut) = object_part(path.as_ref(), ob, &pm, *k, anchor, target, ctx.layers)?;
                 heavy |= cut;
                 ex.push(part);
             }

@@ -2,6 +2,7 @@
 //! Tout est en coordonnées du modèle GTA (Z = haut, mètres). Le même code sert
 //! à l'aperçu (reconstruit par le serveur) et à l'export : rendu identique.
 use super::toy::{add, cross, dot, norm, scale, sub, V3};
+use super::img::Rgba;
 use serde_json::Value;
 use std::f64::consts::PI;
 
@@ -9,6 +10,8 @@ pub struct Mesh {
     pub v: Vec<V3>,
     pub n: Vec<V3>,
     pub f: Vec<[usize; 3]>,
+    /// coordonnées de texture (vide = couleur unie)
+    pub uv: Vec<[f64; 2]>,
     /// point autour duquel on tourne / agrandit l'objet
     pub pivot: V3,
 }
@@ -37,7 +40,7 @@ fn lerp(a: V3, b: V3, t: f64) -> V3 {
 
 impl Mesh {
     fn new() -> Self {
-        Mesh { v: vec![], n: vec![], f: vec![], pivot: [0.0; 3] }
+        Mesh { v: vec![], n: vec![], f: vec![], uv: vec![], pivot: [0.0; 3] }
     }
     fn vert(&mut self, p: V3, n: V3) -> usize {
         self.v.push(p);
@@ -591,6 +594,96 @@ fn turned(at: V3, dir: V3, len: f64, rb: f64, kind: &str, tw: f64) -> Option<Mes
         m.vert(loc(rb, 0.0, a), down);
     }
     m.cap(b, sides, base, down);
+    Some(m)
+}
+
+/// image en 3D : le logo détouré devient une pièce en relief posée sur l'arme
+/// (hauteur = opacité adoucie, plus un peu de relief tiré de la luminosité)
+pub fn img3d(ob: &Value, im: &Rgba) -> Option<Mesh> {
+    let at = v3(ob.get("at")?)?;
+    let n = nz(v3(ob.get("dir")?)?);
+    if im.w < 2 || im.h < 2 {
+        return None;
+    }
+    let wm = num(ob, "width", 30.0).clamp(3.0, 300.0) / 1000.0;
+    let dep = num(ob, "depth", 3.0).clamp(0.2, 30.0) / 1000.0;
+    let rl = (num(ob, "relief", 50.0) / 100.0).clamp(0.0, 1.0);
+    let tw = num(ob, "twist", 0.0).to_radians();
+    let asp = im.h as f64 / im.w as f64;
+    let hm = wm * asp;
+    let nx = 110usize;
+    let ny = ((nx as f64 * asp).round() as usize).clamp(8, 220);
+    let (gw, gh) = (nx + 1, ny + 1);
+    let mut a = vec![0f64; gw * gh];
+    let mut l = vec![0f64; gw * gh];
+    for gy in 0..gh {
+        for gx in 0..gw {
+            let x = ((gx as f64 / nx as f64) * (im.w - 1) as f64).round() as usize;
+            let y = ((gy as f64 / ny as f64) * (im.h - 1) as f64).round() as usize;
+            let i = (y * im.w + x) * 4;
+            let d = &im.data;
+            a[gy * gw + gx] = d[i + 3] as f64 / 255.0;
+            l[gy * gw + gx] = (0.299 * d[i] as f64 + 0.587 * d[i + 1] as f64 + 0.114 * d[i + 2] as f64) / 255.0;
+        }
+    }
+    // opacité adoucie (2 passes de flou 3x3) : bords arrondis
+    let mut s = a.clone();
+    for _ in 0..2 {
+        let mut t = s.clone();
+        for gy in 0..gh {
+            for gx in 0..gw {
+                let mut acc = 0.0;
+                for dy in -1i64..=1 {
+                    for dx in -1i64..=1 {
+                        let xx = (gx as i64 + dx).clamp(0, gw as i64 - 1) as usize;
+                        let yy = (gy as i64 + dy).clamp(0, gh as i64 - 1) as usize;
+                        acc += s[yy * gw + xx];
+                    }
+                }
+                t[gy * gw + gx] = acc / 9.0;
+            }
+        }
+        s = t;
+    }
+    let ss = |x: f64| {
+        let t = ((x - 0.15) / 0.7).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    };
+    let hgt: Vec<f64> = (0..gw * gh).map(|q| ss(s[q]) * ((1.0 - rl) + rl * l[q])).collect();
+    // repère : « haut » de l'image = vers le haut du monde si possible
+    let z = [0.0, 0.0, 1.0];
+    let up0 = if dot(n, z).abs() < 0.9 { z } else { [1.0, 0.0, 0.0] };
+    let up = rot_axis(nz(sub(up0, scale(n, dot(up0, n)))), n, tw);
+    let right = cross(up, n);
+    let (cw, ch) = (wm / nx as f64, hm / ny as f64);
+    let hat = |gx: i64, gy: i64| hgt[(gy.clamp(0, gh as i64 - 1) as usize) * gw + gx.clamp(0, gw as i64 - 1) as usize];
+    let mut m = Mesh::new();
+    m.pivot = at;
+    for gy in 0..gh {
+        for gx in 0..gw {
+            let h = hgt[gy * gw + gx];
+            let p = add(add(add(at, scale(n, 0.0003 + dep * h)), scale(right, (gx as f64 / nx as f64 - 0.5) * wm)), scale(up, (0.5 - gy as f64 / ny as f64) * hm));
+            let dhx = (hat(gx as i64 + 1, gy as i64) - hat(gx as i64 - 1, gy as i64)) * dep / (2.0 * cw);
+            let dhu = -(hat(gx as i64, gy as i64 + 1) - hat(gx as i64, gy as i64 - 1)) * dep / (2.0 * ch);
+            let nn = nz(sub(sub(n, scale(right, dhx)), scale(up, dhu)));
+            m.vert(p, nn);
+            m.uv.push([gx as f64 / nx as f64, gy as f64 / ny as f64]);
+        }
+    }
+    for gy in 0..ny {
+        for gx in 0..nx {
+            let q = [gy * gw + gx, gy * gw + gx + 1, (gy + 1) * gw + gx + 1, (gy + 1) * gw + gx];
+            let av = (s[q[0]] + s[q[1]] + s[q[2]] + s[q[3]]) / 4.0;
+            if av < 0.3 {
+                continue;
+            }
+            m.tri(q[0], q[1], q[2]);
+            m.tri(q[0], q[2], q[3]);
+        }
+    }
+    if m.f.is_empty() {
+        return None;
+    }
     Some(m)
 }
 

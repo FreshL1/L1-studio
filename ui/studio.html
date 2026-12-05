@@ -2805,7 +2805,7 @@ async function build(save,pack){
   if(st.busy)return false;let ret=false;st.busy=true;$('stPreview').disabled=$('stExport').disabled=true;if($('stExportNA'))$('stExportNA').disabled=true;$('busy').classList.add('on');
   stMsg(save?'Export en cours…':'Création de l\'aperçu…');
   try{
-    if(save)await uploadLayers();st.exporting=!!save;const body=JSON.stringify(opts());st.exporting=false;
+    await img3dUpload();if(save)await uploadLayers();st.exporting=!!save;const body=JSON.stringify(opts());st.exporting=false;
     const dcOn=!!save&&!window.__batch;const r=await fetch('/api/build'+(save?'?save=1'+(pack?'&pack=1':'')+(dcOn?'&dc=1':''):''),{method:'POST',headers:{'Content-Type':'application/json'},body});
     if(!r.ok){const j=await r.json().catch(()=>({error:'Erreur'}));throw new Error(j.error);}
     const blob=await r.blob();const ext=/\.ydr$/i.test(st.origName)?'.ydr':'.rpf';const name=($('stName').value||'replace')+ext;
@@ -3512,6 +3512,20 @@ canvas.addEventListener('wheel',e=>{const s=st.sel;if(!s||s.kind!=='decal'||!s.d
 /* ---- export : envoi des calques au moteur ---- */
 async function pngUpload(rgba,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(new ImageData(rgba,w,h),0,0);
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));const r=await fetch('/api/mask',{method:'POST',body:blob});const j=await r.json();if(!r.ok)throw new Error(j.error||'Erreur');return j.id;}
+/* images 3D : le PNG de chaque objet @img3d est envoyé une fois par session */
+const IMG3D_IDS=new Map();
+async function img3dUpload(){for(const o of st.objects){if(o.shape!=='@img3d'||!o.png)continue;let id=IMG3D_IDS.get(o.png);
+  if(!id){const b64=o.png.split(',')[1]||'';const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const r=await fetch('/api/mask',{method:'POST',body:new Blob([u],{type:'image/png'})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Erreur');id=j.id;IMG3D_IDS.set(o.png,id);}
+  o.layer=id;}}
+function img3dPng(d){const im=d.img;if(!im||!im.w)return null;const k=Math.min(1,256/Math.max(im.w,im.h));const w=Math.max(2,Math.round(im.w*k)),h=Math.max(2,Math.round(im.h*k));
+  const c=document.createElement('canvas');c.width=im.w;c.height=im.h;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(im.data),im.w,im.h),0,0);
+  const c2=document.createElement('canvas');c2.width=w;c2.height=h;const g=c2.getContext('2d');g.imageSmoothingQuality='high';if(d.flip){g.translate(w,0);g.scale(-1,1);}g.drawImage(c,0,0,w,h);return c2.toDataURL('image/png');}
+async function img3dFromDecal(d){if(!scene||!d.c||!d.n){stMsg('Pose d’abord l’image sur l’arme.','err');return;}
+  const png=img3dPng(d);if(!png){stMsg('Image introuvable.','err');return;}histMarkSafe();
+  st.objects.push({shape:'@img3d',name:'Image 3D : '+(d.label||'image'),png,at:toGta(d.c).map(v=>+v.toFixed(5)),dir:toGta(d.n).map(v=>+v.toFixed(4)),width:Math.max(5,Math.min(300,Math.round(d.size*1000))),depth:3,relief:40,twist:-(d.rot||0),keepcol:true,color:'#d8dce2',finish:'brillant',neon:false,glow:12,size:1,rot:[0,0,0],move:[0,0,0]});
+  const idx=st.objects.length-1;removeDecal(d);renderObjects();await drwRebuild();st.sel={kind:'el',tag:'objet_'+idx};setHL();renderSel();
+  stMsg('Image transformée en vraie pièce 3D ✓ Règle son épaisseur à droite (Ctrl+Z pour revenir à l’image plate).','ok');}
 async function uploadLayers(){
   for(const p of st.paints)if(p.color&&p.mask&&!p.id){const g=new Uint8ClampedArray(p.w*p.h*4);for(let i=0;i<p.mask.length;i++){const v=p.mask[i]?255:0;g[i*4]=g[i*4+1]=g[i*4+2]=v;g[i*4+3]=255;}p.id=await pngUpload(g,p.w,p.h);}
   for(const d of st.decals)if(d.layer&&!d.id)d.id=await pngUpload(d.layer,d.lw,d.lh);}
@@ -3544,6 +3558,16 @@ function renderSel(){const box=$('selBox');const s=st.sel;
     note(d.c?'Glisse l\'image sur l\'arme pour la déplacer. Molette sur l\'image : taille · Maj + molette : rotation.':'Clique sur l\'arme pour poser l\'image.');
     const pv=document.createElement('canvas');pv.id='dcPrev';pv.width=264;pv.height=110;pv.style.cssText='width:100%;height:110px;border-radius:8px;border:1px solid var(--line);background:repeating-conic-gradient(#2a2a2a 0 25%,#3a3a3a 0 50%) 0 0/16px 16px;display:block;margin:2px 0 4px';box.appendChild(pv);
     const warn=document.createElement('div');warn.id='dcWarn';warn.style.cssText='display:none;color:#ffcf8a;font-size:11.5px;margin-bottom:4px';warn.textContent='⚠️ Image trop petite pour cette taille : elle sera floue en jeu. Réduis la taille ou prends une image plus grande (PNG / SVG).';box.appendChild(warn);
+    {const qa=document.createElement('div');qa.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 6px';box.appendChild(qa);
+      const pr=nm=>DC_PRESETS.find(x=>x[0]===nm);const isP=nm=>{const p=pr(nm);return (f.gr==='lin'||f.gr==='rad')&&p&&f.gc1===p[1]&&f.gc2===p[2]&&f.gc3===p[3];};
+      const Q=(txt,tt,on,fn)=>{const b=document.createElement('button');b.className='btn'+(on?' go':'');b.style.cssText='margin:0;padding:5px 2px;font-size:11.5px';b.textContent=txt;b.title=tt;b.onclick=fn;qa.appendChild(b);};
+      const gold=nm=>()=>{if(isP(nm))f.gr='none';else{const p=pr(nm);Object.assign(f,{gc1:p[1],gc2:p[2],gc3:p[3],g3:true});if(f.gr!=='rad')f.gr='lin';open.add('grad');}refreshDecal(d,true);renderSel();};
+      Q('🥇 Or','Image dorée (re-cliquer pour enlever)',isP('Or'),gold('Or'));
+      Q('🪞 Chrome','Image chromée (re-cliquer pour enlever)',isP('Chrome'),gold('Chrome'));
+      Q('🌈 Holo','Image holographique irisée',f.gr==='holo',()=>{f.gr=f.gr==='holo'?'none':'holo';if(f.gr==='holo')open.add('grad');refreshDecal(d,true);renderSel();});
+      Q('🪨 Relief','Seule cette image est en relief (bombée), le reste de l’arme reste lisse',f.style==='emboss',()=>{if(f.style==='emboss')f.style='paint';else{f.style='emboss';f.engCol=true;}refreshDecal(d,true);renderSel();});
+      Q('🔁 Motif','Répéter l’image sur toute l’arme, comme un papier peint',!!f.tile,()=>{f.tile=!f.tile;if(f.tile)open.add('tile');refreshDecal(d,true);renderSel();});
+      Q('🧊 En 3D','Transformer l’image en vraie pièce 3D qui sort de l’arme (marche mieux avec un PNG détouré)',false,()=>img3dFromDecal(d));}
     const upd=()=>{if(d.c){restamp(d);drawDcPreview(d);histMark();}};
     const sect=(key,label,fill)=>{const de=document.createElement('details');de.className='grp';if(open.has(key))de.open=true;
       de.ontoggle=()=>{de.open?open.add(key):open.delete(key);};const sm=document.createElement('summary');sm.textContent=label;de.appendChild(sm);box.appendChild(de);fill(de);};
@@ -3783,6 +3807,9 @@ function drwRows(ob,row,box){const rng=(lb,k,mn,mx,stp,u)=>{const r=row(`${lb} <
     const c=row(`Fermée (boucle) <input type="checkbox" ${ob.closed?'checked':''}>`);c.querySelector('input').onchange=e=>{ob.closed=e.target.checked;autoPreview();};box.appendChild(c);
     note2(box,'Astuce : attrape les ronds bleus sur la chaîne pour corriger sa courbe.');
     if(!ob.closed){const b=document.createElement('button');b.className='btn';b.style.margin='2px 0 4px';b.textContent='🔗 Accrocher les bouts à l’arme';b.onclick=async()=>{histMarkSafe();chAnchor(ob);await drwRebuild();renderSel();stMsg('Bouts de la chaîne collés à l’arme ✓','ok');};box.appendChild(b);}}
+  else if(ob.shape==='@img3d'){rng('Largeur','width',5,300,1,' mm');rng('Épaisseur','depth',0.5,15,0.5,' mm');rng('Relief des détails','relief',0,100,5,' %');rng('Rotation','twist',-180,180,5,'°');
+    const k=row(`Couleurs de l’image <input type="checkbox" ${ob.keepcol!==false?'checked':''}>`);k.querySelector('input').onchange=e=>{ob.keepcol=e.target.checked;autoPreview();renderSel();};box.appendChild(k);
+    note2(box,'Décoche « Couleurs de l’image » pour une pièce d’une seule couleur (or, chrome…) : choisis-la dans « Couleur » plus haut.');}
   else{if(ob.twist==null)ob.twist=0;sel('Type','style',[['pic','Pic'],['corne','Corne'],['epine','Épine'],['pyramide','Pyramide'],['rivet','Rivet-pic']]);rng('Longueur','len',3,120,1,' mm');rng('Largeur','width',1,20,0.5,' mm');if(ob.style==='corne'||ob.style==='epine')rng('Courbure','curve',0,180,5,'°');
     note2(box,'Astuce : attrape le rond bleu au bout du pic et tire-le pour régler sa longueur'+(ob.style==='corne'||ob.style==='epine'?', sa courbure et son sens.':'.'));if(ob.style!=='pic'&&ob.style!=='rivet')rng('Rotation','twist',0,360,5,'°');}
   {const r=row(`✨ Néon <input type="checkbox" ${ob.neon?'checked':''}>`);r.querySelector('input').onchange=e=>{ob.neon=e.target.checked;if(ob.glow==null)ob.glow=12;autoPreview();renderSel();};box.appendChild(r);}
@@ -3982,7 +4009,7 @@ async function projectToSnap(pj){const srcs={};for(const[k,u]of Object.entries(p
   return{form:pj.form||{},parts:pj.parts||[],objects:pj.objects||[],moves:pj.moves||{},rots:pj.rots||{},
     paints:(pj.paints||[]).map(p=>({...p,mask:p.mask?rleDec(p.mask,p.w*p.h):null})),
     decals:(pj.decals||[]).map(d=>({...d,src:srcs[d.src],fxKey:''}))};}
-async function openProjectResp(r){const j=await r.json();if(!r.ok)throw new Error(j.error||'Erreur');const pj=j.project;
+async function openProjectResp(r){IMG3D_IDS.clear();const j=await r.json();if(!r.ok)throw new Error(j.error||'Erreur');const pj=j.project;
   st.models=j.models;st.origName=j.name;st.paints=[];st.decals=[];st.placing=null;st.objects=[];st.moves={};st.rots={};st.info=null;st.sel=null;st._parts=[];st.partFin=pj.partFin||{};
   renderPaints();renderObjects();renderSel();$('spin').checked=false;fillStudio(pj.form&&pj.form.stTarget||j.default);
   const bytes=await (await fetch('/api/replace')).arrayBuffer();

@@ -1,5 +1,17 @@
-L1 WEAPON STUDIO — VERSION 138 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 139 · EDITION PRO
 ============================================
+
+NOUVEAU EN VERSION 139 (images en 3D)
+- Nouveau bouton « 🧊 En 3D » dans les réglages d'une image : ton logo
+  (PNG détouré de préférence) devient une vraie pièce 3D qui sort de
+  l'arme, et plus seulement une image peinte. Règle sa largeur, son
+  épaisseur, le relief des détails et sa rotation. Décoche « Couleurs de
+  l'image » pour une pièce unie (or, chrome…). Ctrl+Z pour revenir à
+  l'image plate.
+- Raccourcis en 1 clic en haut des réglages d'une image : 🥇 Or,
+  🪞 Chrome, 🌈 Holo, 🪨 Relief (seule cette image est bombée, le reste
+  de l'arme reste lisse), 🔁 Motif (l'image répétée sur toute l'arme).
+  Re-clique pour enlever l'effet.
 
 NOUVEAU EN VERSION 138 (relief 3D des images)
 - Onglet Arme > Matière : nouveau curseur « 🪨 Relief 3D des images ».
