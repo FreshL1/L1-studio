@@ -1,5 +1,13 @@
-L1 WEAPON STUDIO — VERSION 134 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 135 · EDITION PRO
 ============================================
+
+NOUVEAU EN VERSION 135 (cornes courbées)
+- Les cornes et épines suivent maintenant un vrai arc de cercle, jusqu'à une
+  pointe très fine. Courbure réglable en degrés (0 à 180°).
+- Poignée au bout du pic : sélectionne un pic, attrape le rond bleu à sa
+  pointe et tire-le. Pour une corne ou une épine, ça règle en même temps la
+  longueur, la courbure et le sens ; pour les autres pics, la longueur.
+- Longueur des pics jusqu'à 120 mm.
 
 NOUVEAU EN VERSION 134 (chaînes & pics, suite)
 - Chaîne point par point : après « Dessiner la chaîne », clique des points

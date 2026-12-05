@@ -480,15 +480,16 @@ fn spike(ob: &Value) -> Option<Mesh> {
     if kind == "pyramide" || kind == "rivet" {
         return turned(at, dir, len, rb, kind, tw);
     }
+    // courbure = angle de l'arc en degrés (la corne suit un arc de cercle)
     let curve = match kind {
         "pic" => 0.0,
-        _ => (num(ob, "curve", 40.0) / 100.0).clamp(0.0, 1.5),
+        _ => num(ob, "curve", 90.0).clamp(0.0, 200.0).to_radians(),
     };
     let rb = if kind == "epine" { rb * 0.6 } else { rb };
     let b0 = [-1.0, 0.0, 0.0];
     let b0 = if dot(dir, b0).abs() > 0.9 { [0.0, 0.0, 1.0] } else { b0 };
     let bend = rot_axis(nz(sub(b0, scale(dir, dot(b0, dir)))), dir, tw);
-    let ns = if curve > 0.0 { 16 } else { 6 };
+    let ns = if curve > 0.0 { 28 } else { 6 };
     let start = sub(at, scale(dir, len * 0.06));
     let mut p = vec![];
     let mut r = vec![];
@@ -499,8 +500,9 @@ fn spike(ob: &Value) -> Option<Mesh> {
     };
     for i in 0..=ns {
         let s = i as f64 / ns as f64;
-        p.push(add(add(start, scale(dir, len * s * (1.0 - 0.35 * curve * s))), scale(bend, len * curve * s * s)));
-        r.push(rb * (1.0 - s).max(0.0).powf(pw));
+        let (fw, fb) = arc(len, curve, s);
+        p.push(add(add(start, scale(dir, fw)), scale(bend, fb)));
+        r.push((rb * (1.0 - s).max(0.0).powf(pw)).max(if i == ns { 0.0 } else { rb * 0.015 }));
     }
     let mut m = Mesh::new();
     m.pivot = at;
@@ -515,6 +517,15 @@ fn spike(ob: &Value) -> Option<Mesh> {
     }
     m.cap(b, sides, p[0], scale(dir, -1.0));
     Some(m)
+}
+
+/// point de l'arc à la fraction s : (avance le long de la normale, écart vers le côté)
+fn arc(len: f64, th: f64, s: f64) -> (f64, f64) {
+    if th < 1e-4 {
+        return (len * s, 0.0);
+    }
+    let rc = len / th;
+    (rc * (th * s).sin(), rc * (1.0 - (th * s).cos()))
 }
 
 fn rot_axis(v: V3, k: V3, a: f64) -> V3 {

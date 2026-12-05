@@ -573,10 +573,10 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
           <div style="font-size:11.5px;color:var(--muted);margin:2px 0 10px">Clique « Dessiner », puis : <b>trace</b> en maintenant le clic, <b>ou</b> clique des points un par un (Entrée ou double-clic = terminer, Retour arrière = enlever le dernier point, Échap = annuler). Clic droit : tourner la vue.</div>
           <label class="row">Type de pic</label>
           <div class="seg drwSeg" id="pkType"><button data-v="pic" class="go">▲ Pic</button><button data-v="corne">🦏 Corne</button><button data-v="epine">🌵 Épine</button><button data-v="pyramide">◆ Pyramide</button><button data-v="rivet">🔩 Rivet-pic</button></div>
-          <div class="adjRow"><div class="adjL"><span>Longueur</span><b id="pkLenV">20 mm</b></div><input type="range" id="pkLen" min="3" max="80" step="1" value="20"></div>
+          <div class="adjRow"><div class="adjL"><span>Longueur</span><b id="pkLenV">20 mm</b></div><input type="range" id="pkLen" min="3" max="120" step="1" value="20"></div>
           <div class="adjRow"><div class="adjL"><span>Largeur</span><b id="pkWV">6 mm</b></div><input type="range" id="pkW" min="1" max="20" step="0.5" value="6"></div>
           <div class="adjRow" id="pkTwRow" style="display:none"><div class="adjL"><span>Rotation</span><b id="pkTwV">0°</b></div><input type="range" id="pkTw" min="0" max="360" step="5" value="0"></div>
-          <div class="adjRow" id="pkCurveRow" style="display:none"><div class="adjL"><span>Courbure</span><b id="pkCurveV">40 %</b></div><input type="range" id="pkCurve" min="0" max="100" step="1" value="40"></div>
+          <div class="adjRow" id="pkCurveRow" style="display:none"><div class="adjL"><span>Courbure</span><b id="pkCurveV">90°</b></div><input type="range" id="pkCurve" min="0" max="180" step="5" value="90"></div>
           <div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="btn" id="pkPlace" style="margin:0;flex:1">📍 Poser des pics</button><input type="color" id="pkCol" value="#d8dce2" title="Couleur"></div>
           <label class="row">Matière (chaînes et pics)</label>
           <div class="seg drwSeg" id="drwMat"><button data-v="chrome" class="go">Chrome</button><button data-v="or">Or</button><button data-v="noir">Noir</button></div>
@@ -3676,7 +3676,7 @@ loadMyShapes();
 window.DRW={mode:null,pts:[],busy:false,pending:false};
 const segVal=id=>{const b=document.querySelector('#'+id+' button.go');return b?b.dataset.v:null;};
 document.querySelectorAll('.drwSeg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{g.querySelectorAll('button').forEach(x=>x.classList.toggle('go',x===b));drwUI();})));
-const DRW_LBL=[['chThick','chThickV',' mm'],['chSag','chSagV',' %'],['pkLen','pkLenV',' mm'],['pkW','pkWV',' mm'],['pkCurve','pkCurveV',' %'],['pkTw','pkTwV','°']];
+const DRW_LBL=[['chThick','chThickV',' mm'],['chSag','chSagV',' %'],['pkLen','pkLenV',' mm'],['pkW','pkWV',' mm'],['pkCurve','pkCurveV','°'],['pkTw','pkTwV','°']];
 function drwUI(){DRW_LBL.forEach(([i,o,u])=>{if($(i)&&$(o))$(o).textContent=$(i).value+u;});{const k=segVal('pkType');if($('pkCurveRow'))$('pkCurveRow').style.display=(k==='corne'||k==='epine')?'':'none';if($('pkTwRow'))$('pkTwRow').style.display=k==='pic'||k==='rivet'?'none':'';}
   const t=(k,fr)=>{let x=fr;try{x=tr(fr);}catch(_){}return x;};
   if($('chDraw')){$('chDraw').textContent=t(0,DRW.mode==='chain'?'✓ Trace ta chaîne… (clique ici pour annuler)':'✏️ Dessiner la chaîne');$('chDraw').classList.toggle('alt',DRW.mode==='chain');}
@@ -3739,17 +3739,54 @@ canvas.addEventListener('pointerup',async e=>{if(!DRW.mode||e.button!==0||!scene
     st.objects.push({shape:'@pic',name:LB[sty],style:sty,at:toGta(h.p).map(v=>+v.toFixed(5)),dir:toGta(h.n).map(v=>+v.toFixed(4)),len:+$('pkLen').value,width:+$('pkW').value,curve:+$('pkCurve').value,twist:+$('pkTw').value,color:$('pkCol').value,finish:DRW.fin||'brillant',size:1,rot:[0,0,0],move:[0,0,0]});
     renderObjects();drwRebuild();}});
 // réglages d'une chaîne / d'un pic déjà posé
+function note2(box,t){const i=document.createElement('div');i.style.cssText='color:var(--muted);font-size:11.5px;margin:2px 0 4px';i.textContent=t;box.appendChild(i);}
 function drwRows(ob,row,box){const rng=(lb,k,mn,mx,stp,u)=>{const r=row(`${lb} <input type="range" min="${mn}" max="${mx}" step="${stp}" value="${ob[k]}"><small style="width:46px;text-align:right">${ob[k]}${u}</small>`);
     const i=r.querySelector('input'),sm=r.querySelector('small');i.oninput=e=>{sm.textContent=e.target.value+u;};i.onchange=e=>{ob[k]=+e.target.value;autoPreview();};box.appendChild(r);};
   const sel=(lb,k,opts)=>{const r=row(`${lb} <select>${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`);const se=r.querySelector('select');se.value=ob[k];se.onchange=e=>{ob[k]=e.target.value;autoPreview();};box.appendChild(r);};
   if(ob.shape==='@chaine'){sel('Type','style',[['maillons','Maillons'],['billes','Billes'],['corde','Corde'],['cordon','Cordon'],['ruban','Ruban'],['slime','Slime']]);
     rng('Épaisseur','thick',1,20,0.5,' mm');rng('Affaissement','sag',0,100,1,' %');sel('Détail','detail',[['bas','Léger'],['moyen','Moyen'],['haut','Fin']]);
     const c=row(`Fermée (boucle) <input type="checkbox" ${ob.closed?'checked':''}>`);c.querySelector('input').onchange=e=>{ob.closed=e.target.checked;autoPreview();};box.appendChild(c);}
-  else{if(ob.twist==null)ob.twist=0;sel('Type','style',[['pic','Pic'],['corne','Corne'],['epine','Épine'],['pyramide','Pyramide'],['rivet','Rivet-pic']]);rng('Longueur','len',3,80,1,' mm');rng('Largeur','width',1,20,0.5,' mm');if(ob.style==='corne'||ob.style==='epine')rng('Courbure','curve',0,100,1,' %');if(ob.style!=='pic'&&ob.style!=='rivet')rng('Rotation','twist',0,360,5,'°');}
+  else{if(ob.twist==null)ob.twist=0;sel('Type','style',[['pic','Pic'],['corne','Corne'],['epine','Épine'],['pyramide','Pyramide'],['rivet','Rivet-pic']]);rng('Longueur','len',3,120,1,' mm');rng('Largeur','width',1,20,0.5,' mm');if(ob.style==='corne'||ob.style==='epine')rng('Courbure','curve',0,180,5,'°');
+    note2(box,'Astuce : attrape le rond bleu au bout du pic et tire-le pour régler sa longueur'+(ob.style==='corne'||ob.style==='epine'?', sa courbure et son sens.':'.'));if(ob.style!=='pic'&&ob.style!=='rivet')rng('Rotation','twist',0,360,5,'°');}
   {const r=row(`Taille <input type="range" min="30" max="300" step="5" value="${Math.round((ob.size||1)*100)}"><small style="width:46px;text-align:right">${Math.round((ob.size||1)*100)} %</small>`);const i=r.querySelector('input'),sm=r.querySelector('small');
     i.oninput=e=>{sm.textContent=e.target.value+' %';};i.onchange=e=>{ob.size=e.target.value/100;autoPreview();};box.appendChild(r);}
   {const b=document.createElement('button');b.className='btn';b.style.margin='4px 0';b.textContent='⧉ Dupliquer';b.onclick=async()=>{const c=JSON.parse(JSON.stringify(ob));c.move=[(c.move||[0,0,0])[0]+0.01,(c.move||[0,0,0])[1],(c.move||[0,0,0])[2]];
     st.objects.push(c);renderObjects();await drwRebuild();st.sel={kind:'el',tag:'objet_'+(st.objects.length-1)};setHL();renderSel();stMsg('Copie ajoutée 1 cm plus loin : déplace-la où tu veux.','ok');};box.appendChild(b);}}
+/* ---- poignée au bout d'un pic : tirer pour régler longueur / courbure / sens ---- */
+const PKH={el:null,drag:null,last:0};
+const pkM=r=>{const [x,y,z]=r.map(v=>v*Math.PI/180);const Rx=[[1,0,0],[0,Math.cos(x),-Math.sin(x)],[0,Math.sin(x),Math.cos(x)]],Ry=[[Math.cos(y),0,Math.sin(y)],[0,1,0],[-Math.sin(y),0,Math.cos(y)]],Rz=[[Math.cos(z),-Math.sin(z),0],[Math.sin(z),Math.cos(z),0],[0,0,1]];
+  const mm=(a,b)=>a.map((_,i)=>[0,1,2].map(j=>a[i][0]*b[0][j]+a[i][1]*b[1][j]+a[i][2]*b[2][j]));return mm(mm(Rz,Ry),Rx);};
+const pkMv=(M,v)=>[0,1,2].map(i=>M[i][0]*v[0]+M[i][1]*v[1]+M[i][2]*v[2]),pkMt=(M,v)=>[0,1,2].map(i=>M[0][i]*v[0]+M[1][i]*v[1]+M[2][i]*v[2]);
+const pkRot=(v,k,a)=>{const c=Math.cos(a),s=Math.sin(a),kv=cross3(k,v),d=dot3(k,v);return v.map((x,i)=>x*c+kv[i]*s+k[i]*d*(1-c));};
+function pkFrame(ob){const d=norm3(ob.dir);let b0=[-1,0,0];const curved=ob.style==='corne'||ob.style==='epine';if(curved){if(Math.abs(dot3(d,b0))>0.9)b0=[0,0,1];}else{b0=Math.abs(d[2])<0.9?[0,0,1]:[1,0,0];}
+  const b=pkRot(norm3(sub3(b0,d.map(x=>x*dot3(b0,d)))),d,(ob.twist||0)*Math.PI/180);return{d,b,b0:norm3(sub3(b0,d.map(x=>x*dot3(b0,d)))),curved};}
+function pkTipLocal(ob){const f=pkFrame(ob),L=ob.len/1000,th=f.curved?Math.min(200,Math.max(0,ob.curve==null?90:ob.curve))*Math.PI/180:0;
+  const st0=sub3(ob.at,f.d.map(x=>x*L*0.06));let fw=L,fb=0;if(th>1e-4){const rc=L/th;fw=rc*Math.sin(th);fb=rc*(1-Math.cos(th));}
+  return st0.map((v,i)=>v+f.d[i]*fw+f.b[i]*fb);}
+function pkToWorld(ob,p){const M=pkM(ob.rot||[0,0,0]),sz=ob.size||1,mv=ob.move||[0,0,0];const q=pkMv(M,sub3(p,ob.at).map(x=>x*sz));return q.map((v,i)=>ob.at[i]+v+mv[i]);}
+function pkScreen(g){const {proj,view,model}=scene.mats;const p=[g[0],g[2],-g[1]];const c=mulV(mul4(proj,mul4(view,model)),[p[0],p[1],p[2],1]);if(c[3]<=0)return null;
+  const rc=canvas.getBoundingClientRect();return[rc.left+(c[0]/c[3]+1)/2*rc.width,rc.top+(1-c[1]/c[3])/2*rc.height];}
+function pkSelObj(){const s=st.sel;if(!s||s.kind!=='el'||!s.tag||!s.tag.startsWith('objet_'))return null;const o=st.objects[+s.tag.split('_')[1]];return o&&o.shape==='@pic'?o:null;}
+function pkTick(){requestAnimationFrame(pkTick);const ob=scene&&scene.mats&&!DRW.mode?pkSelObj():null;
+  if(!ob){if(PKH.el)PKH.el.style.display='none';return;}
+  if(!PKH.el){const e=document.createElement('div');e.id='pkHandle';e.title='Tire pour régler le pic';e.style.cssText='position:fixed;z-index:41;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#3aa0ff;border:2px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.5);cursor:grab;touch-action:none';
+    document.body.appendChild(e);PKH.el=e;e.addEventListener('pointerdown',pkDown);}
+  const sp=PKH.drag?PKH.drag.scr:pkScreen(pkToWorld(ob,pkTipLocal(ob)));if(!sp){PKH.el.style.display='none';return;}
+  PKH.el.style.display='';PKH.el.style.left=sp[0]+'px';PKH.el.style.top=sp[1]+'px';}
+function pkDown(e){const ob=pkSelObj();if(!ob||e.button!==0)return;e.preventDefault();e.stopPropagation();PKH.el.setPointerCapture(e.pointerId);PKH.el.style.cursor='grabbing';PKH.drag={ob,scr:[e.clientX,e.clientY]};
+  PKH.el.onpointermove=pkMove;PKH.el.onpointerup=PKH.el.onpointercancel=async()=>{PKH.el.onpointermove=null;PKH.el.onpointerup=null;PKH.drag=null;PKH.el.style.cursor='grab';histMarkSafe();await drwRebuild();renderSel();};}
+function histMarkSafe(){try{histMark();}catch(_){}}
+function pkMove(e){const D=PKH.drag;if(!D)return;D.scr=[e.clientX,e.clientY];const ob=D.ob,f=pkFrame(ob);
+  const r=drwRay(e.clientX,e.clientY);const M=pkM(ob.rot||[0,0,0]),sz=ob.size||1,mv=ob.move||[0,0,0];
+  const toL=g=>pkMt(M,sub3(sub3(g,mv),ob.at)).map((v,i)=>ob.at[i]+v/sz);const o=toL(toGta(r.o)),o2=toL(toGta(r.o.map((v,i)=>v+r.d[i]))),rd=norm3(sub3(o2,o));
+  const L0=ob.len/1000,st0=sub3(ob.at,f.d.map(x=>x*L0*0.06));let n=sub3(rd,f.d.map(x=>x*dot3(rd,f.d)));if(Math.hypot(...n)<1e-6)n=f.b;n=norm3(n);
+  const den=dot3(rd,n);if(Math.abs(den)<1e-6)return;const t=dot3(sub3(st0,o),n)/den;const q=o.map((v,i)=>v+rd[i]*t);const v=sub3(q,st0);const h=dot3(v,f.d);
+  if(f.curved){const sv=sub3(v,f.d.map(x=>x*h)),sl=Math.hypot(...sv),c=Math.hypot(...v);let th=2*Math.atan2(sl,h);th=Math.min(th,Math.PI);const L=th<1e-3?c:c*th/(2*Math.sin(th/2));
+    ob.len=Math.round(Math.min(120,Math.max(3,L*1000)));ob.curve=Math.round(th*180/Math.PI/5)*5;
+    if(sl>1e-6){const sn=sv.map(x=>x/sl);let tw=Math.atan2(dot3(cross3(f.b0,sn),f.d),dot3(f.b0,sn))*180/Math.PI;ob.twist=Math.round(((tw%360)+360)%360/5)*5%360;}}
+  else ob.len=Math.round(Math.min(120,Math.max(3,h*1000)));
+  const now=performance.now();if(now-PKH.last>350&&!st.busy){PKH.last=now;build(false);}}
+requestAnimationFrame(pkTick);
 function renderObjects(){const box=$('obList');box.innerHTML='';st.objects.forEach((o,i)=>{const l=document.createElement('label');
   l.innerHTML=`<span style="width:14px;height:14px;border-radius:3px;background:${o.color};display:inline-block"></span> ${o.name} <a href="#" style="margin-left:auto">sélectionner</a>`;
   l.querySelector('a').onclick=e=>{e.preventDefault();st.sel={kind:'el',tag:'objet_'+i};setHL();renderSel();};box.appendChild(l);});}
