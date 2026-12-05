@@ -1423,6 +1423,8 @@ pub struct Extra {
     color: TexSrc,
     parts: Vec<Part>,
     refl: f64,
+    /// > 0 : la pièce brille (shader émissif, comme le texte néon)
+    emis: f64,
     tag: String,
 }
 
@@ -1480,7 +1482,8 @@ fn drawn_part(ob: &Value, k: usize) -> FResult<(Extra, bool)> {
     }
     let color = TexSrc::Color(hx(&ostr(ob, "color", "#d8dce2")));
     let refl = finish(&ostr(ob, "finish", "")).unwrap_or(0.85);
-    Ok((Extra { color, parts, refl, tag: format!("objet_{}", k) }, false))
+    let emis = if oget(ob, "neon").and_then(|x| x.as_bool()).unwrap_or(false) { onum(ob, "glow", 12.0).clamp(1.0, 40.0) } else { 0.0 };
+    Ok((Extra { color, parts, refl, emis, tag: format!("objet_{}", k) }, false))
 }
 
 fn object_part(path: Option<&PathBuf>, ob: &Value, pm: &[V3], k: usize, anchor: Option<V3>, target: usize) -> FResult<(Extra, bool)> {
@@ -1632,7 +1635,7 @@ fn object_part(path: Option<&PathBuf>, ob: &Value, pm: &[V3], k: usize, anchor: 
         None => TexSrc::Color(hx(&ostr(ob, "color", "#d8d8e0"))),
     };
     let refl = finish(&ostr(ob, "finish", "")).unwrap_or_else(|| onum(ob, "refl", 0.6));
-    Ok((Extra { color, parts, refl, tag: format!("objet_{}", k) }, cut))
+    Ok((Extra { color, parts, refl, emis: 0.0, tag: format!("objet_{}", k) }, cut))
 }
 
 // ------------------------------------------------------------------ modèles
@@ -2204,7 +2207,11 @@ fn add3d(r: &mut R, sf: u32, gf: u32, text: Option<&TextGeom>, extras: &[Extra],
     }
     for (k, ex) in extras.iter().enumerate() {
         let tp = newtex[&format!("l1s_part_{}", k)];
-        newsh.push(clone_local(r, &mut sys, shaders_p[0], tp, &[(h_refl(), ex.refl as f32), (h_bumpi(), 0.0)])?);
+        if ex.emis > 0.0 {
+            newsh.push(clone_block(r, &mut sys, &unhex(EM_SHADER), &unhex(EM_BLOCK), EM_PP, EM_CNT, tp, &[(h_emis(), ex.emis as f32)])?);
+        } else {
+            newsh.push(clone_local(r, &mut sys, shaders_p[0], tp, &[(h_refl(), ex.refl as f32), (h_bumpi(), 0.0)])?);
+        }
     }
     if !newsh.is_empty() {
         let all: Vec<u8> = shaders_p.iter().chain(newsh.iter()).flat_map(|p| p.to_le_bytes()).collect();
@@ -2711,7 +2718,7 @@ pub fn process(ydr_bytes: &[u8], opts: &Value, ctx: &Ctx, with_additions: bool, 
                     rotate_parts(&mut pp, m, a);
                 }
                 move_parts(&mut pp, mvv);
-                extras.push(Extra { color: c, parts: pp, refl: fr.unwrap_or(rf), tag: "pendant".into() });
+                extras.push(Extra { color: c, parts: pp, refl: fr.unwrap_or(rf), emis: 0.0, tag: "pendant".into() });
             }
             if matches!(kind.as_str(), "chaine" | "chaine_fine" | "cordon") {
                 let a2 = add(a, mvv.unwrap_or([0.0; 3]));

@@ -1,5 +1,13 @@
-L1 WEAPON STUDIO — VERSION 136 · EDITION PRO
+L1 WEAPON STUDIO — VERSION 137 · EDITION PRO
 ============================================
+
+NOUVEAU EN VERSION 137 (néon & chaînes accrochées)
+- Néon : coche « ✨ Néon » avant de dessiner une chaîne ou de poser des pics,
+  ou dans les réglages d'une pièce déjà posée. La pièce brille dans
+  l'aperçu, la vidéo et en jeu. Intensité réglable.
+- Chaîne accrochée : « 🔗 Bouts accrochés à l'arme » (coché par défaut) colle
+  tout seul les deux bouts de la chaîne à la surface de l'arme la plus
+  proche. Bouton « Accrocher les bouts à l'arme » pour une chaîne déjà tracée.
 
 NOUVEAU EN VERSION 136 (chaînes & pics, encore plus)
 - Corriger une chaîne : sélectionne-la, des ronds bleus apparaissent dessus.

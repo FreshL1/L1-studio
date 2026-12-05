@@ -568,7 +568,8 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
           <div class="adjRow"><div class="adjL"><span>Épaisseur</span><b id="chThickV">6 mm</b></div><input type="range" id="chThick" min="1" max="20" step="0.5" value="6"></div>
           <div class="adjRow"><div class="adjL"><span>Affaissement</span><b id="chSagV">0 %</b></div><input type="range" id="chSag" min="0" max="100" step="1" value="0"></div>
           <div style="display:flex;gap:8px;align-items:center;margin:6px 0"><label class="row" style="margin:0;flex:1">Détail <select id="chDet"><option value="bas">Léger</option><option value="moyen" selected>Moyen (conseillé)</option><option value="haut">Fin</option></select></label><input type="color" id="chCol" value="#d8dce2" title="Couleur"></div>
-          <label class="row" style="margin:2px 0 6px"><input type="checkbox" id="chClosed"> Fermée (boucle)</label>
+          <label class="row" style="margin:2px 0"><input type="checkbox" id="chClosed"> Fermée (boucle)</label>
+          <label class="row" style="margin:2px 0 6px"><input type="checkbox" id="chStick" checked> 🔗 Bouts accrochés à l’arme</label>
           <button class="btn" id="chDraw">✏️ Dessiner la chaîne</button>
           <div style="font-size:11.5px;color:var(--muted);margin:2px 0 10px">Clique « Dessiner », puis : <b>trace</b> en maintenant le clic, <b>ou</b> clique des points un par un (Entrée ou double-clic = terminer, Retour arrière = enlever le dernier point, Échap = annuler). Clic droit : tourner la vue.</div>
           <label class="row">Type de pic</label>
@@ -585,6 +586,7 @@ aside::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 
           <div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="btn" id="pkPlace" style="margin:0;flex:1">📍 Poser des pics</button><input type="color" id="pkCol" value="#d8dce2" title="Couleur"></div>
           <label class="row">Matière (chaînes et pics)</label>
           <div class="seg drwSeg" id="drwMat"><button data-v="chrome" class="go">Chrome</button><button data-v="or">Or</button><button data-v="noir">Noir</button></div>
+          <label class="row" style="margin:4px 0"><input type="checkbox" id="drwNeon"> ✨ Néon (la pièce brille, top pour la vidéo)</label>
           <div style="font-size:11.5px;color:var(--muted);margin:2px 0 4px">Clique sur l’arme pour planter un pic, autant que tu veux. Échap ou reclique le bouton pour arrêter. Clique ensuite sur un pic ou une chaîne pour le régler, le déplacer ou le supprimer.</div>
         </details>
         <details class="grp" open data-tab="images"><summary>Mes formes 3D</summary>
@@ -3726,7 +3728,8 @@ async function drwFinish(){const pts=DRW.pts.slice(),pm=DRW.clicking;drwSet(null
     if(pts.length<(pm?2:3)){stMsg(pm?'Il faut au moins 2 points pour une chaîne.':'Trait trop court : maintiens le clic et dessine la chaîne.','err');return;}
     const step=Math.max(1,Math.floor(pts.length/120));const path=pts.filter((_,i)=>i%step===0||i===pts.length-1).map(p=>toGta(p).map(v=>+v.toFixed(5)));
     const sty=segVal('chType')||'maillons';const LB={maillons:'Chaîne',billes:'Chaîne à billes',corde:'Corde',cordon:'Cordon',ruban:'Ruban',slime:'Slime'};
-    st.objects.push({shape:'@chaine',name:LB[sty]||'Chaîne',style:sty,path,thick:+$('chThick').value,sag:+$('chSag').value,detail:$('chDet').value,closed:$('chClosed').checked,color:$('chCol').value,finish:DRW.fin||'brillant',size:1,rot:[0,0,0],move:[0,0,0]});
+    st.objects.push({shape:'@chaine',name:LB[sty]||'Chaîne',style:sty,path,thick:+$('chThick').value,sag:+$('chSag').value,detail:$('chDet').value,closed:$('chClosed').checked,color:$('chCol').value,finish:DRW.fin||'brillant',neon:$('drwNeon').checked,glow:12,size:1,rot:[0,0,0],move:[0,0,0]});
+    if($('chStick').checked&&!$('chClosed').checked)chAnchor(st.objects[st.objects.length-1]);
     renderObjects();await drwRebuild();st.sel={kind:'el',tag:'objet_'+(st.objects.length-1)};setHL();renderSel();stMsg('Chaîne ajoutée ✓ Règle-la à gauche, ou redessine-en une autre.','ok');}
 canvas.addEventListener('pointerup',async e=>{if(!DRW.mode||e.button!==0||!scene)return;
   if(DRW.mode==='chain'&&DRW.clicking&&DRW.down&&DRW.down!==true){const d=DRW.down;DRW.down=false;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>5)return;
@@ -3752,7 +3755,7 @@ function pkMirror(ob){const b=drwBoxG(),ax=b.ax,o=JSON.parse(JSON.stringify(ob))
   const tw=o.twist||0,curved=o.style==='corne'||o.style==='epine';o.twist=((ax===0&&curved?180-tw:-tw)%360+360)%360;o.name+=' (miroir)';return o;}
 function pkAdd(h){const sty=segVal('pkType')||'pic';const LB={pic:'Pic',corne:'Corne',epine:'Épine',pyramide:'Pyramide',rivet:'Rivet-pic'};
     const sz=$('pkRnd')&&$('pkRnd').checked?+(0.7+Math.random()*0.6).toFixed(2):1;
-    st.objects.push({shape:'@pic',name:LB[sty],style:sty,at:toGta(h.p).map(v=>+v.toFixed(5)),dir:toGta(h.n).map(v=>+v.toFixed(4)),len:+$('pkLen').value,width:+$('pkW').value,curve:+$('pkCurve').value,twist:+$('pkTw').value,color:$('pkCol').value,finish:DRW.fin||'brillant',size:sz,rot:[0,0,0],move:[0,0,0]});
+    st.objects.push({shape:'@pic',name:LB[sty],style:sty,at:toGta(h.p).map(v=>+v.toFixed(5)),dir:toGta(h.n).map(v=>+v.toFixed(4)),len:+$('pkLen').value,width:+$('pkW').value,curve:+$('pkCurve').value,twist:+$('pkTw').value,color:$('pkCol').value,finish:DRW.fin||'brillant',neon:$('drwNeon').checked,glow:12,size:sz,rot:[0,0,0],move:[0,0,0]});
     if($('pkMir')&&$('pkMir').checked)st.objects.push(pkMirror(st.objects[st.objects.length-1]));}
 // réglages d'une chaîne / d'un pic déjà posé
 function note2(box,t){const i=document.createElement('div');i.style.cssText='color:var(--muted);font-size:11.5px;margin:2px 0 4px';i.textContent=t;box.appendChild(i);}
@@ -3762,9 +3765,12 @@ function drwRows(ob,row,box){const rng=(lb,k,mn,mx,stp,u)=>{const r=row(`${lb} <
   if(ob.shape==='@chaine'){sel('Type','style',[['maillons','Maillons'],['billes','Billes'],['corde','Corde'],['cordon','Cordon'],['ruban','Ruban'],['slime','Slime']]);
     rng('Épaisseur','thick',1,20,0.5,' mm');rng('Affaissement','sag',0,100,1,' %');sel('Détail','detail',[['bas','Léger'],['moyen','Moyen'],['haut','Fin']]);
     const c=row(`Fermée (boucle) <input type="checkbox" ${ob.closed?'checked':''}>`);c.querySelector('input').onchange=e=>{ob.closed=e.target.checked;autoPreview();};box.appendChild(c);
-    note2(box,'Astuce : attrape les ronds bleus sur la chaîne pour corriger sa courbe.');}
+    note2(box,'Astuce : attrape les ronds bleus sur la chaîne pour corriger sa courbe.');
+    if(!ob.closed){const b=document.createElement('button');b.className='btn';b.style.margin='2px 0 4px';b.textContent='🔗 Accrocher les bouts à l’arme';b.onclick=async()=>{histMarkSafe();chAnchor(ob);await drwRebuild();renderSel();stMsg('Bouts de la chaîne collés à l’arme ✓','ok');};box.appendChild(b);}}
   else{if(ob.twist==null)ob.twist=0;sel('Type','style',[['pic','Pic'],['corne','Corne'],['epine','Épine'],['pyramide','Pyramide'],['rivet','Rivet-pic']]);rng('Longueur','len',3,120,1,' mm');rng('Largeur','width',1,20,0.5,' mm');if(ob.style==='corne'||ob.style==='epine')rng('Courbure','curve',0,180,5,'°');
     note2(box,'Astuce : attrape le rond bleu au bout du pic et tire-le pour régler sa longueur'+(ob.style==='corne'||ob.style==='epine'?', sa courbure et son sens.':'.'));if(ob.style!=='pic'&&ob.style!=='rivet')rng('Rotation','twist',0,360,5,'°');}
+  {const r=row(`✨ Néon <input type="checkbox" ${ob.neon?'checked':''}>`);r.querySelector('input').onchange=e=>{ob.neon=e.target.checked;if(ob.glow==null)ob.glow=12;autoPreview();renderSel();};box.appendChild(r);}
+  if(ob.neon){if(ob.glow==null)ob.glow=12;rng('Intensité du néon','glow',2,40,1,'');}
   {const r=row(`Taille <input type="range" min="30" max="300" step="5" value="${Math.round((ob.size||1)*100)}"><small style="width:46px;text-align:right">${Math.round((ob.size||1)*100)} %</small>`);const i=r.querySelector('input'),sm=r.querySelector('small');
     i.oninput=e=>{sm.textContent=e.target.value+' %';};i.onchange=e=>{ob.size=e.target.value/100;autoPreview();};box.appendChild(r);}
   {const b=document.createElement('button');b.className='btn';b.style.margin='4px 0';b.textContent='⧉ Dupliquer';b.onclick=async()=>{const c=JSON.parse(JSON.stringify(ob));c.move=[(c.move||[0,0,0])[0]+0.01,(c.move||[0,0,0])[1],(c.move||[0,0,0])[2]];
@@ -3823,6 +3829,14 @@ function chMove(e){const D=CHH.drag;if(!D)return;const ob=D.ob,r=drwRay(e.client
   ob.path=D.orig.map((p,j)=>{let dist=Math.abs(j-D.i);if(ob.closed)dist=Math.min(dist,n-dist);if(dist>=D.k)return p.slice();const w=0.5+0.5*Math.cos(Math.PI*dist/D.k);return p.map((v,c)=>+(v+dl[c]*w).toFixed(5));});
   const now=performance.now();if(now-CHH.last>350&&!st.busy){CHH.last=now;build(false);}}
 requestAnimationFrame(chTick);
+// colle les deux bouts d'une chaîne ouverte à la surface de l'arme la plus proche
+function chAnchor(ob){if(!scene||ob.closed||!ob.path||ob.path.length<2)return 0;const th=(ob.thick||6)/1000,piv=chPiv(ob),M=pkM(ob.rot||[0,0,0]),sz=ob.size||1,mv=ob.move||[0,0,0];
+  const V=[],NN=[];scene.meshes.forEach((m,mi)=>{if(tagOf(mi))return;const P=m.src.pos,N=m.src.nor;for(let k=0;k<P.length;k+=3){V.push([P[k],-P[k+2],P[k+1]]);NN.push(N?[N[k],-N[k+2],N[k+1]]:[0,0,1]);}});
+  if(!V.length)return 0;const n=ob.path.length,K=Math.max(1,Math.min(Math.round(n/6),Math.floor((n-1)/2)));const orig=ob.path.map(p=>p.slice());let moved=0;
+  for(const end of[0,n-1]){const w=chW(ob,piv,orig[end]);let bi=0,bd=1e9;for(let i=0;i<V.length;i++){const a=V[i][0]-w[0],b=V[i][1]-w[1],c=V[i][2]-w[2],d=a*a+b*b+c*c;if(d<bd){bd=d;bi=i;}}
+    const nn=norm3(NN[bi]);const tgt=V[bi].map((v,j)=>v+nn[j]*th*0.45);const tl=pkMt(M,sub3(sub3(tgt,mv),piv)).map((v,j)=>piv[j]+v/sz);const dl=sub3(tl,orig[end]);
+    for(let j=0;j<n;j++){const dist=Math.abs(j-end);if(dist>=K&&j!==end)continue;const wt=j===end?1:0.5+0.5*Math.cos(Math.PI*dist/K);ob.path[j]=ob.path[j].map((v,c)=>+(v+dl[c]*wt).toFixed(5));}moved++;}
+  return moved;}
 function renderObjects(){const box=$('obList');box.innerHTML='';st.objects.forEach((o,i)=>{const l=document.createElement('label');
   l.innerHTML=`<span style="width:14px;height:14px;border-radius:3px;background:${o.color};display:inline-block"></span> ${o.name} <a href="#" style="margin-left:auto">sélectionner</a>`;
   l.querySelector('a').onclick=e=>{e.preventDefault();st.sel={kind:'el',tag:'objet_'+i};setHL();renderSel();};box.appendChild(l);});}
@@ -5562,6 +5576,7 @@ const I18N_FRAG=[
 ['). Si elle a l\'air mélangée, c\'est qu\'elle est faite pour un autre personnage que ton ped.','). If it looks scrambled, it is made for a different character than your ped.','). Si se ve mezclada, es que está hecha para otro personaje distinto a tu ped.','). Se parecer embaralhada, é porque foi feita para outro personagem, não o seu ped.'],
 ['image(s) très grande(s) (','very large image(s) (','imagen(es) muy grande(s) (','imagem(ns) muito grande(s) ('],['s, ne touche pas à la vue)','s, do not touch the view)','s, no toques la vista)','s, não mexa na visualização)'],[' pixels · texture «',' pixels · texture «',' píxeles · textura «',' pixels · textura «']];
 const I18N_X=[
+['🔗 Bouts accrochés à l’arme','🔗 Ends stuck to the weapon','🔗 Extremos pegados al arma','🔗 Pontas presas na arma'],['✨ Néon (la pièce brille, top pour la vidéo)','✨ Neon (the piece glows, great for videos)','✨ Neón (la pieza brilla, ideal para vídeo)','✨ Neon (a peça brilha, ótimo para vídeo)'],['🔗 Accrocher les bouts à l’arme','🔗 Stick the ends to the weapon','🔗 Pegar los extremos al arma','🔗 Prender as pontas na arma'],['Intensité du néon','Neon intensity','Intensidad del neón','Intensidade do neon'],
 ['Pose','Placement','Colocación','Posicionamento'],['☝️ Un par clic','☝️ One per click','☝️ Uno por clic','☝️ Um por clique'],['📏 Rangée','📏 Row','📏 Fila','📏 Fileira'],['Nombre de pics','Number of spikes','Número de pinchos','Número de espinhos'],['Miroir (pose aussi de l’autre côté)','Mirror (also place on the other side)','Espejo (también al otro lado)','Espelho (também do outro lado)'],['Taille aléatoire','Random size','Tamaño aleatorio','Tamanho aleatório'],
 ['Chaînes & pics','Chains & spikes','Cadenas y pinchos','Correntes e espinhos'],['Type de chaîne','Chain type','Tipo de cadena','Tipo de corrente'],['Affaissement','Sag','Caída','Caimento'],['Fermée (boucle)','Closed (loop)','Cerrada (bucle)','Fechada (laço)'],['✏️ Dessiner la chaîne','✏️ Draw the chain','✏️ Dibujar la cadena','✏️ Desenhar a corrente'],['✓ Trace ta chaîne… (clique ici pour annuler)','✓ Draw your chain… (click here to cancel)','✓ Dibuja tu cadena… (clic aquí para cancelar)','✓ Desenhe sua corrente… (clique aqui para cancelar)'],
 ['Type de pic','Spike type','Tipo de pincho','Tipo de espinho'],['Longueur','Length','Longitud','Comprimento'],['Largeur','Width','Anchura','Largura'],['Courbure','Curve','Curvatura','Curvatura'],['📍 Poser des pics','📍 Place spikes','📍 Poner pinchos','📍 Colocar espinhos'],['✓ Clique sur l’arme… (ici pour arrêter)','✓ Click the weapon… (here to stop)','✓ Haz clic en el arma… (aquí para parar)','✓ Clique na arma… (aqui para parar)'],
